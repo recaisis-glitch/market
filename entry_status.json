@@ -1,0 +1,36 @@
+{
+ "ok": true,
+ "markets": {
+  "core": {
+   "ok": true,
+   "etf": {
+    "QQQ": "2026-12-04",
+    "SCHD": "2026-12-04",
+    "SPY": "2026-12-04",
+    "VYM": "2026-12-04",
+    "VIG": "2026-12-04",
+    "DGRO": "2026-12-04",
+    "NOBL": "2026-12-04",
+    "JEPI": "2026-12-04"
+   },
+   "fund": "2026-11-20",
+   "div_tickers": 1922,
+   "notes": []
+  },
+  "kr": {
+   "last": "2026-12-04",
+   "source": "marcap + yfinance 보충(12-04)",
+   "stocks": 500,
+   "positions": 0,
+   "trades": 48
+  },
+  "us": {
+   "last": "2026-12-04",
+   "source": "yfinance",
+   "stocks": 500,
+   "positions": 5,
+   "trades": 22
+  }
+ },
+ "generated_utc": "2026-12-05 17:31"
+}
