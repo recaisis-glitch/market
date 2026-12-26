@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>비트코인·SOXL 같이 보기</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0d14;--ink:#e8ecf4;--mut:#9aa7bd;--line:#1e2635}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;word-break:keep-all;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;padding:4px 16px 0}#back{font-size:15px;font-weight:650;color:var(--ink);text-decoration:none;padding:8px 6px 8px 0}
+#sw{display:flex;gap:18px;margin-left:auto}#sw a{color:var(--mut);text-decoration:none;font-size:16px;line-height:41px;border-bottom:3px solid transparent}#sw [aria-current]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+#tfs{display:flex;padding:0 6px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+button{flex:auto;min-height:42px;padding:0 8px;font:inherit;font-size:15px;white-space:nowrap;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer}[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+/* 휴대폰에서도 좌우로 나란히. 비트코인은 전체 폭으로 깔고 왼쪽 절반만 쓰며, 오른쪽 절반을 SOXL이 덮는다. SOXL이 끝난 아래는 비트코인에만 있는 정보가 전체 폭으로 나온다 */
+#top{position:sticky;top:0;z-index:5;background:var(--bg)}#two{position:relative}iframe{border:0;display:block;width:100%;height:100vh;background:var(--bg)}iframe+iframe{position:absolute;top:0;left:50%;width:50%;border-left:1px solid var(--line)}
+p{margin:0;padding:10px 16px 20px;font-size:14px;color:var(--mut)}
+</style></head><body><main>
+<header><a id="back" href="./">‹ 마켓엔진</a><nav id="sw" aria-label="차트 종목"><a href="btc.html">비트코인</a><a href="soxl.html">SOXL</a><a href="pair.html" aria-current="page">같이 보기</a></nav></header>
+<div id="top"><div id="tfs" role="group" aria-label="봉 간격"></div></div>
+<div id="two"><iframe src="btc.html?pair&amp;v=98aa0274" title="비트코인 차트"></iframe><iframe src="soxl.html?pair&amp;v=98aa0274" title="SOXL 선물 차트"></iframe></div>
+</main><p>한쪽 차트를 밀거나 확대하면 다른 쪽도 같은 시각으로 움직입니다. 이름을 누르면 그 종목만 크게 봅니다. 상태를 보는 표시이며 진입 신호가 아닙니다.</p>
+<script>{
+const TF={'1m':'1분','5m':'5분','15m':'15분','30m':'30분','1h':'1시간','4h':'4시간','12h':'12시간','1d':'일봉'},K='btcsig.tf',F=[...document.querySelectorAll('iframe')],box=document.getElementById('tfs');
+let tf='15m';try{const v=JSON.parse(localStorage.getItem(K));if(TF[v])tf=v}catch{}
+const send=(f,m)=>f.contentWindow.postMessage(m,location.origin),mark=()=>{for(const b of box.children)b.setAttribute('aria-pressed',b.dataset.k===tf)};
+function choose(k){tf=k;try{localStorage.setItem(K,JSON.stringify(k))}catch{}mark();for(const f of F)send(f,{tf})}
+for(const k in TF){const b=document.createElement('button');b.textContent=TF[k];b.dataset.k=k;b.onclick=()=>choose(k);box.append(b)}mark();
+for(const f of F)f.addEventListener('load',()=>{send(f,{tf});fit()});
+addEventListener('message',e=>{const i=F.findIndex(f=>f.contentWindow===e.source);if(i<0||e.origin!==location.origin)return;if(e.data.pick)choose(e.data.pick);else if(e.data.tf===tf)send(F[1-i],e.data)});
+/* 줄 맞추기: 두 화면에 같은 순서로 놓인 빈칸(.al)을 늘려 같은 항목이 같은 높이에서 시작하게 한다. 차트는 첫 화면을 채운다 */
+let due=0,W=0,H=0;
+function fit(){if(!due)due=setTimeout(()=>{due=0;align()},30)}window.fit=fit;
+function align(){const D=F.map(f=>f.contentDocument),Q=D.map(d=>[...d.querySelectorAll('.al')]);if(!Q[0].length||Q[0].length!==Q[1].length)return;
+  if(W!==innerWidth){W=innerWidth;H=innerHeight-document.getElementById('two').getBoundingClientRect().top-scrollY}   // 주소창이 접힐 때마다 차트가 바뀌지 않게 폭이 바뀔 때만 다시 잰다
+  for(const d of D)d.documentElement.style.setProperty('--cw',document.getElementById('two').clientWidth/2+'px');
+  const ax=F.map(f=>f.contentWindow.pairAxis);if(ax[0]&&ax[1]){const w=Math.max(ax[0](),ax[1]());for(const f of ax)f(w)}
+  const top=e=>e.getBoundingClientRect().top;for(const l of Q)for(const a of l)a.style.height='';
+  {const g=D.map(d=>d.getElementById('chips'));for(const x of g)x.style.gridTemplateRows='';const h=g.map(x=>[...x.children].map(c=>c.getBoundingClientRect().height)),n=Math.min(h[0].length,h[1].length);if(n)for(const x of g)x.style.gridTemplateRows=h[0].slice(0,n).map((v,i)=>Math.ceil(Math.max(v,h[1][i]))+'px').join(' ')}
+  Q[0].forEach((a,i)=>{const b=Q[1][i];if(!a.offsetParent||!b.offsetParent)return;const d=top(a)-top(b);if(d)(d<0?a:b).style.height=Math.abs(d)+'px';
+    if(a.nextElementSibling?.id==='cbox'){const h=Math.max(440,Math.floor(H-a.getBoundingClientRect().bottom))+'px';for(const x of [a,b])if(x.nextElementSibling.style.height!==h)x.nextElementSibling.style.height=h}});
+  F[1].style.height=Math.ceil(Q[1].at(-1).getBoundingClientRect().bottom)+'px';F[0].style.height=Math.ceil(D[0].querySelector('main').getBoundingClientRect().bottom)+'px'}
+addEventListener('resize',fit);
+}</script></body></html>
