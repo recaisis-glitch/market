@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>비트코인 봉이 켜지고 꺼지는 흐름</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--ink:#e9edf5;--dim:#95a1b7;--line:#212a3b;--box:#131824;--y:#f3c64b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+body{margin:0;background:#0b0e14;color:var(--ink);font:15px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;word-break:keep-all;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:var(--box);border-radius:9px;min-height:44px;padding:0 10px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--y)}
+
+#st{flex:none;margin:0;padding:5px 14px;font-size:13px;background:#2a2108;color:#f3c64b}[hidden]{display:none!important}
+header{padding:6px 10px 6px 14px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+header b{font-size:26px;line-height:1.1}header p{margin:0;font-size:13px;color:var(--dim);white-space:nowrap}
+header>p+p{text-align:right;padding-right:4px}#ln{display:flex;gap:5px}#ln button{font-size:14px;color:#c9c9cd;white-space:nowrap}#ln [aria-pressed=true]{background:#f2f2f2;color:#111;font-weight:700}
+.u{color:#5cc08d}.d{color:#f0616e}
+#tf{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:0 10px 0 47px;padding:6px 10px 0 0;flex:1}#tf::-webkit-scrollbar{display:none}
+#tf button{flex:1 0 auto;scroll-snap-align:start;padding:0 7px;font-size:14px;color:#c9c9cd;white-space:nowrap}#tf [aria-pressed=true]{background:#f2f2f2;color:#111;font-weight:700}#tf [data-a='-1']{position:sticky;left:0;scroll-snap-align:none;box-shadow:5px 0 #000}
+.pk{display:flex;align-items:center;flex:none}.pk>span{flex:0 0 42px;padding-left:12px;font-size:13px;color:var(--dim);padding-top:6px}.pe{border-bottom:1px solid var(--line)}.pe>span{padding-top:0}header{border-bottom:1px solid var(--line)}
+#sp{display:flex;gap:5px;padding:6px 10px 6px 0;flex:1}
+#sp button{flex:1 1 auto;color:#c9c9cd;font-size:14px;padding:0;white-space:nowrap}
+#sp [aria-pressed=true]{background:var(--y);color:#111;font-weight:700}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+canvas{display:block;width:100%;height:703px;touch-action:pan-y}
+section{padding:8px 12px 20px;border-top:1px solid var(--line)}
+.g3{display:grid;grid-template-columns:52px 1fr auto;gap:2px 8px;margin-bottom:6px;white-space:nowrap}.g3>:nth-child(3n){text-align:right}.sq{display:inline-block;width:10px;height:10px;margin-right:5px}#fl{flex:none;margin:0;padding:6px 14px;font-size:14px;line-height:1.4;background:#1d1a10;color:#e9dcb4;border-bottom:1px solid var(--line)}#fl b{color:var(--y)}
+section h2{font-size:16px;margin:4px 0}section p{margin:0 0 8px;font-size:14px;color:#c9c9cd}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{color:var(--dim);font-weight:400;font-size:13px;text-align:right;padding:4px 3px}
+td{text-align:right;padding:5px 4px;border-top:1px solid #17171a}td:first-child,th:first-child{text-align:left}
+td.n{box-shadow:inset 0 0 0 1.5px var(--y);border-radius:5px}
+small{color:var(--dim);font-size:13px}
+footer{flex:none;border-top:1px solid var(--line);padding:8px 10px 10px;display:flex;gap:7px}
+footer button{flex:1;padding:0;font-size:14px;white-space:nowrap}#pl{background:#f2f2f2;color:#111;font-weight:700;flex:1.3}
+@media(min-width:760px){body{max-width:820px;margin:auto;border-inline:1px solid var(--line)}}
+</style></head><body>
+<script src="nav.js"></script>
+<p id="st" role="status">시세를 받는 중이에요.</p>
+<header><p id="tm">-</p><p><span id="cnt"></span> <span id="made"></span></p><b id="px">-</b><div id="ln" role="group" aria-label="가격을 그리는 모양"><button data-l="0">캔들</button><button data-l="1">종가 화살표</button></div></header>
+<div class="pk"><span>봉</span><div id="tf" role="group" aria-label="볼 봉"></div></div>
+<div class="pk pe"><span>기간</span><div id="sp" role="group" aria-label="한 화면에 볼 기간"></div></div>
+<main><canvas id="cv" aria-label="가격과 색 번짐"></canvas>
+<section><h2 id="h">이 순간의 EMA</h2><p id="chg"></p><p id="sh"></p><div id="tb"></div><p style="margin-top:10px"><small>▲는 EMA 위, ▼는 아래, 숫자는 이어진 봉 수예요. 노란 테두리는 바로 그 <span id="nu">5분에</span> 바뀐 칸이에요. 안 닫힌 봉은 그 순간 값이에요. 차트의 주황 선은 EMA100이에요. 보기만 하는 선이라 맨 위 ▲▼ 수, 상태 띠, 간격에는 안 들어가고, 화면 밖에 있으면 이름 옆에 화살표가 붙어요. 선 간격은 EMA 네 선 가운데 맨 위와 맨 아래의 차이를 가격으로 나눈 값이고, 노란 칸은 그 봉의 최근 365개 가운데 좁은 쪽 3분의 1이에요. 부호 간격은 EMA 5·10·20의 평균이 EMA 50보다 얼마나 위(초록, +)나 아래(빨강, −)에 있는지예요. 0으로 가까워질수록 모이는 중이에요. 좁다고 어느 쪽으로 갈지 알 수 있는 건 아니에요. 이 화면은 주문을 내지 않으며 투자 권유가 아니에요.</small></p></section></main>
+<footer><button data-m="-6">−30분</button><button data-m="-1">−5분</button><button id="pl">재생</button><button data-m="1">+5분</button><button data-m="6">+30분</button><button data-m="now">끝</button></footer>
+<script src="line-gap.js?v=4"></script>
+<script src="marks.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),N=['5분','10분','15분','30분','1시간','2시간','4시간','6시간','8시간','12시간','일봉'],EC=['#9aa8ee','#f3c64b','#e552b6','#8f6fd0'],EN=[5,10,20,50],C100='#ff7f2a',on100=()=>!window.Marks||Marks.on('h'),UP='#4fa377',DN='#e14f5c';
+const f1=x=>x.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}),SEC=[1,2,3,6,12,24,48,72,96,144,288],WIN=4032;
+
+/* ---- 시세: 바이낸스 선물. 연결되지 않으면 현물로 보여 주고 그렇게 적는다 ---- */
+const FUT={api:'https://fapi.binance.com/fapi/v1',max:1500,ws:'wss://fstream.binance.com/market',name:'선물'},SPOT={api:'https://data-api.binance.vision/api/v3',max:1000,ws:'wss://data-stream.binance.vision',name:'현물'};
+const KL={1:'5m',3:'15m',6:'30m',12:'1h',24:'2h',48:'4h',72:'6h',96:'8h',144:'12h',288:'1d'};let SY=FUT,ready=false;
+async function kl(S,s,q){for(let n=0;;n++)try{const r=await fetch(`${S.api}/klines?symbol=BTCUSDT&interval=${KL[s]}&${q}`,{cache:'no-store',signal:AbortSignal.timeout?.(10000)});if(!r.ok)throw Error(r.status);return(await r.json()).map(k=>[Math.round(k[0]/300000),+k[1],+k[2],+k[3],+k[4],+k[5]])}catch(e){if(n>1)throw e;await new Promise(z=>setTimeout(z,500*(n+1)))}}
+/* 끝에서부터 n개. 한 번에 받을 수 있는 수를 넘으면 나눠 받는다 */
+async function last(S,s,n){const end=Math.floor(Date.now()/300000/s)*s,p=[];for(let e=end;n>0;){const m=Math.min(n,S.max);p.unshift(kl(S,s,`startTime=${(e-(m-1)*s)*300000}&limit=${m}`));e-=m*s;n-=m}return(await Promise.all(p)).flat()}
+
+/* 시각 i = 창이 시작된 뒤 5분봉 i개째의 끝 (1..L). 봉 번호는 5분 단위 절대값. 맨 끝 봉은 아직 안 닫힌 봉일 수 있다 */
+let B5=[],TF=[],M=[],P=0,L=0,base=0;
+const b5=i=>B5[base+i-1],px=i=>b5(i)[4],bar=(t,i)=>(Math.floor((P+i-1)/t.s)*t.s-t.x0)/t.s;
+const sig=(t,e,i)=>px(i)>=t.E[e][bar(t,i)-1];
+function put(t,x,o,h,l,c){                        // 봉 하나를 넣거나 맨 끝 봉을 고치고, 그 봉의 EMA와 이어진 봉 수를 다시 센다. X 는 EMA100 으로, 그리기만 하고 상태나 간격에는 넣지 않는다
+  let j=t.x.length-1;const g=Math.floor(x/t.s)*t.s;
+  if(j>=0&&g===t.x[j]){t.h[j]=Math.max(t.h[j],h);t.l[j]=Math.min(t.l[j],l);t.c[j]=c}
+  else{if(j>=0&&g!==t.x[j]+t.s)return false;t.x.push(g);t.o.push(o);t.h.push(h);t.l.push(l);t.c.push(c);j++}
+  EN.forEach((n,e)=>{const E=t.E[e],R=t.R[e],p=j?E[j-1]:c;E[j]=p+2/(n+1)*(c-p);const u=c>=E[j],r=j?R[j-1]:0;R[j]=u?(r>0?r+1:1):(r<0?r-1:-1)});{const p=j?t.X[j-1]:c;t.X[j]=p+2/101*(c-p)}t.g[j]=(Math.max(...t.E.map(e=>e[j]))-Math.min(...t.E.map(e=>e[j])))/c*100;return true}
+function setup(S,all){
+  const f=all[0];for(let i=1;i<f.length;i++)if(f[i][0]!==f[i-1][0]+1)throw Error('빈 봉');
+  const T=SEC.map((s,a)=>{const t={s,x:[],o:[],h:[],l:[],c:[],E:[[],[],[],[]],R:[[],[],[],[]],X:[],g:[]},src=s===1||s===2?f:all[a];for(const k of src)if(t.x.length||k[0]%s===0)if(!put(t,...k))throw Error('빈 봉');
+    if(s>2)for(const k of f)if(k[0]>=t.x[t.x.length-1])put(t,...k);t.x0=t.x[0];return t});
+  B5=f;TF=T;L=Math.min(WIN,f.length-300);base=f.length-L;P=f[base][0];M=TF.map(t=>t.E.map((_,e)=>{const m=[0];for(let i=1;i<=L;i++)m[i]=sig(t,e,i)?1:0;return m}));SH=SB.map(a=>{const m=[2];for(let i=1;i<=L;i++)m[i]=shape(TF[a],i);return m})}
+function feed(k){                                 // 실시간 5분봉 하나. 이어지지 않으면 false
+  const z=B5[B5.length-1];if(k[0]<z[0])return true;if(k[0]>z[0]+1)return false;
+  if(k[0]===z[0])B5[B5.length-1]=k;else{B5.push(k);L++}
+  for(const t of TF)if(!put(t,...k))return false;TF.forEach((t,a)=>t.E.forEach((_,e)=>M[a][e][L]=sig(t,e,L)?1:0));SB.forEach((a,q)=>SH[q][L]=shape(TF[a],L));return true}
+/* 선 모양 띠: 그 순간 가격까지 넣은(안 닫힌 봉 포함) EMA5·10·20·50이 놓인 순서를 다섯 색으로. 여유 폭 없이 그대로 견준다 */
+const SB=SEC.map((_,a)=>a),SC=['#1fb892','#14604d','#8a6d1f','#7a2b38','#f0566d'],SN=['위로 쌓임','짧은 선만 위','꼬임','짧은 선만 아래','아래로 쌓임'];let SH=[];
+const NOTE='EMA5·10·20·50이 위아래로 놓인 순서예요. 쌓임은 네 선이 차례로 선 것, 짧은 선만은 EMA50이 아직 안 따라온 것이에요. 사고파는 신호는 아니에요.';
+function shape(t,i){const j=bar(t,i)-1,c=px(i),[a,b,d,f]=EN.map((n,e)=>t.E[e][j]+2/(n+1)*(c-t.E[e][j]));return a>b&&b>d&&c>d?(d>f?0:1):a<b&&b<d&&c<d?(d<f?4:3):2}
+const run=(t,e,i)=>{const j=bar(t,i),g=sig(t,e,i),r=t.R[e][j-1];return(r>0)===g?Math.abs(r)+1:1};
+function partial(t,i){const j=bar(t,i),g=t.x[j],o=t.o[j];let h=0,l=1e12;for(let q=Math.max(g,B5[0][0]);q<P+i;q++){const r=B5[q-B5[0][0]];h=Math.max(h,r[2]);l=Math.min(l,r[3])}return{o,h,l,c:px(i),j,open:g+t.s>P+i||(i===L&&live())}}
+const live=()=>Date.now()<(P+L)*300000;           // 맨 끝 5분봉이 아직 만들어지는 중인가
+function tailOf(t,j,b){let a=0;for(let q=j-96;q<j;q++)a+=t.h[q]-t.l[q];const g=b.h-b.l;if(!g||g<a/96)return'';const u=(b.h-Math.max(b.o,b.c))/g,d=(Math.min(b.o,b.c)-b.l)/g;return Math.max(u,d)<.45?'':u>=d?'위':'아래'}
+const day='일월화수목금토',when=i=>{const d=new Date((P+i)*300000+32400000),p=x=>String(x).padStart(2,'0');return{d:`${d.getUTCMonth()+1}/${d.getUTCDate()}`,w:day[d.getUTCDay()],t:`${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`,m:d.getUTCHours()*60+d.getUTCMinutes()}};
+
+const SP=[['6시간',72,0],['12시간',144,1],['1일',288,3],['3일',864,5],['7일',2016,6],['10일',2880,6]];
+let arw=0;try{arw=+localStorage.getItem('flow.line')||0}catch(e){}
+let sp=2,R=0,cur=null,timer=null,G=null;
+const at=()=>cur??R,lo=()=>SP[sp][1];
+/* 종가 화살표 선: 봉마다 가로로는 봉 한가운데, 세로로는 종가에 점을 찍고 곧은 선으로 잇는다. 오르면 초록, 내리면 빨강.
+   봉이 촘촘해 화살촉이 뭉개지면 선은 봉마다 그대로 잇고, 화살촉만 같은 쪽으로 이어진 구간의 끝에 하나씩 단다. p = [[x,y],...] */
+function arrows(g,p,u){const G='#1fb892',D='#f0566d',up=i=>p[i][1]<=p[i-1][1],fine=u>=5;g.lineJoin=g.lineCap='round';g.lineWidth=fine?2:1.5;
+  for(let i=1,s=0;i<p.length;i++){const k=up(i);g.strokeStyle=g.fillStyle=k?G:D;g.beginPath();g.moveTo(...p[i-1]);g.lineTo(...p[i]);g.stroke();const end=fine||i===p.length-1||up(i+1)!==k;if(!end)continue;
+    const q=p[fine?i-1:s],r=p[i],n=Math.hypot(r[0]-q[0],r[1]-q[1]);s=i;if(n<(fine?6:10))continue;const l=p[i-1],a=Math.atan2(r[1]-l[1],r[0]-l[0]),z=fine?Math.min(7,n*.8):6;g.beginPath();g.moveTo(...r);for(const w of[-.45,.45])g.lineTo(r[0]-z*Math.cos(a+w),r[1]-z*Math.sin(a+w));g.closePath();g.fill()}
+  if(u>=6.5){g.fillStyle='#fff';for(const[x,y]of p){g.beginPath();g.arc(x,y,1.6,0,7);g.fill()}}}
+function legend(g,W,y){const ft=g.font;if(W<380)g.font=ft.replace('12px','11px');const w=SN.map(n=>g.measureText(n).width+14),k=Math.min(14,(W-16-w.reduce((p,q)=>p+q))/4);let x=8;SN.forEach((n,q)=>{g.fillStyle=SC[q];g.fillRect(x,y,10,10);g.fillStyle='#c9c9cd';g.fillText(n,x+14,y+5.5);x+=w[q]+k});g.font=ft}
+/* 선 간격 띠(line-gap.js): 지금 그리는 봉의 네 선. 맨 끝 봉은 그 순간 값 v 로 본다 */
+const signOf=(t,j)=>LineGap.signed(t.E.map(e=>e[j]),t.c[j]),strip=(o,t,r,v,w)=>{o.g.save();try{window.LineGap?.draw({...o,nowS:o.nowS(),r,sign:j=>j===r?w():signOf(t,j),tight:j=>LineGap.tight(t.g,j,j===r?v:t.g[j])})}catch(e){}o.g.restore()},emaNow=(t,i)=>{const j=bar(t,i),c=px(i);return[EN.map((n,k)=>t.E[k][j-1]+2/(n+1)*(c-t.E[k][j-1])),c]},gapNow=(t,i)=>{const[e,c]=emaNow(t,i);return(Math.max(...e)-Math.min(...e))/c*100},signNow=(t,i)=>LineGap.signed(...emaNow(t,i));
+/* 100선이 화면 밖이면 그쪽 화살표를 붙인다 */
+const name100=(v,a,z)=>'EMA100'+(v>z?'↑':v<a?'↓':'');
+function draw(){
+  if(!ready)return;if(one>=0)return draw1();$('cv').style.height='';const cv=$('cv'),W=cv.clientWidth,H=cv.clientHeight,dp=Math.min(devicePixelRatio||1,3);if(!W)return;cv.width=W*dp;cv.height=H*dp;const g=cv.getContext('2d');g.scale(dp,dp);g.fillStyle='#000';g.fillRect(0,0,W,H);g.font='12px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';g.textBaseline='middle';
+  const AX=72,PW=W-AX,WN=lo(),u=PW/WN,s0=R-WN,X=i=>(i-s0)*u,t=TF[SP[sp][2]],y0=20,y1=160,v0=163,v1=182,c0=284,sh=13,b0=449,rh=4.7,gp=4.2;
+  let j0=Math.max(1,Math.floor((P+Math.max(s0,-600)-t.x0)/t.s)),B=[];const last=partial(t,R);for(let j=j0;j<=last.j;j++){const b=j===last.j?last:{o:t.o[j],h:t.h[j],l:t.l[j],c:t.c[j]};B.push({...b,j,x:t.x[j]-P,e:t.E.map((e,r)=>j===last.j?e[j-1]+2/(EN[r]+1)*(b.c-e[j-1]):e[j]),e1:j===last.j?t.X[j-1]+2/101*(b.c-t.X[j-1]):t.X[j]})}
+  if(arw)B=B.map(b=>({...b,h:b.c,l:b.c}));
+  let hi=Math.max(...B.map(b=>b.h)),lw=Math.min(...B.map(b=>b.l)),a=lw,z=hi;B.forEach(b=>[...b.e,...on100()?[b.e1]:[]].forEach(q=>{a=Math.min(a,q);z=Math.max(z,q)}));const sp_=hi-lw;a=Math.max(a,lw-sp_*.3);z=Math.min(z,hi+sp_*.3);const m=(z-a)*.05||1;a-=m;z+=m;const Y=q=>y1-(q-a)/(z-a)*(y1-y0);
+  g.fillStyle='#8a8a90';g.textAlign='right';for(let q=0;q<5;q++){const w=a+(z-a)*(q+.5)/5;g.fillText(f1(w),W-4,Y(w))}
+  /* 시간 눈금 */
+  const stp=[60,120,240,720,1440,1440][sp];g.textAlign='center';for(let i=Math.ceil(s0);i<=R;i++){const w=when(i);if(w.m%stp===0){const x=X(i);g.fillStyle='#1c1c20';g.fillRect(x,y0,1,b0+11*(4*rh+gp)-y0);if(x>18&&x<PW-16&&(sp<5||Math.floor((P+i+108)/288)%2===0)){g.fillStyle='#8a8a90';g.fillText(w.m===0?(sp>3?w.d:w.d+' '+w.w):w.t,x,c0-12)}}}
+  g.save();g.beginPath();g.rect(0,0,PW,H);g.clip();const bw=t.s*u,w=Math.max(1,bw*.74);let vm=1;for(let i=Math.max(1,s0+1);i<=R;i++)vm=Math.max(vm,b5(i)[5]);
+  if(sp<3)for(let i=Math.max(1,s0+1);i<=R;i++){const r=b5(i),q=r[5]/vm*(v1-v0);g.fillStyle=r[4]>=r[1]?UP:DN;g.fillRect(X(i-1),v1-q,Math.max(.8,u*.8),q)}
+  else{const o=B.map(b=>{let v=0;for(let q=Math.max(0,b.x);q<Math.min(R,b.x+t.s);q++)v+=b5(q+1)[5];return v}),mx=Math.max(...o,1);B.forEach((b,q)=>{g.fillStyle=b.c>=b.o?UP:DN;g.fillRect(X(b.x)+(bw-w)/2,v1-o[q]/mx*(v1-v0),w,o[q]/mx*(v1-v0))})}
+  if(!arw)B.forEach(b=>{const x=X(b.x)+bw/2;g.fillStyle=b.c>=b.o?UP:DN;g.fillRect(x-.6,Y(b.h),1.2,Math.max(1,Y(b.l)-Y(b.h)));const q=Y(Math.max(b.o,b.c));g.fillRect(x-w/2,q,w,Math.max(1,Y(Math.min(b.o,b.c))-q))});
+  g.lineJoin='round';g.save();g.beginPath();g.rect(0,y0,PW,y1-y0+4);g.clip();if(on100()){g.strokeStyle=C100;g.lineWidth=arw?1.2:1.8;g.beginPath();B.forEach(b=>g.lineTo(X(b.x)+bw/2,Y(b.e1)));g.stroke()}for(const r of[3,2,1,0]){g.strokeStyle=EC[r];g.lineWidth=arw?1.2:1.8;g.beginPath();B.forEach((b,q)=>{const x=X(b.x)+bw/2;q?g.lineTo(x,Y(b.e[r])):g.moveTo(x,Y(b.e[r]))});g.stroke()}g.restore();if(arw)arrows(g,B.map(b=>[X(b.x)+bw/2,Y(b.c)]),bw);
+  const top=B.reduce((p,q)=>q.h>p.h?q:p),low=B.reduce((p,q)=>q.l<p.l?q:p),box=[];g.strokeStyle=g.fillStyle='#fff';g.lineWidth=1;for(const[b,v]of[[top,1],[low,0]]){const v_=v?b.h:b.l,x=X(b.x)+bw/2,r=x<PW/2?1:-1;g.beginPath();g.moveTo(x,Y(v_));g.lineTo(x+r*18,Y(v_));g.stroke();g.textAlign=r>0?'left':'right';g.fillText(f1(v_),x+r*21,Y(v_));const tw=g.measureText(f1(v_)).width+21;box.push([Math.min(x,x+r*tw),Y(v_)-7,Math.max(x,x+r*tw),Y(v_)+7])}
+  /* 꺾인 고점과 저점(marks.js). 화면의 최고·최저는 위에서 흰 글씨로 적었다 */
+  if(window.Marks)Marks.front({g,j0:B[0].j,r:last.j,mid:j=>X(t.x[j]-P)+bw/2,Y,y0,y1,PW,W,f:f1,box,ends:[top.j,low.j]},marksOf(t,last.j));
+  /* 선 모양 띠, 봉마다 한 줄. 5분이 1픽셀보다 좁으면 1픽셀 안에서 가장 많은 색, 같으면 앞의 색 */
+  g.save();g.font='600 '+g.font.replace('12px','10px');g.textAlign='center';SH.forEach((row,q)=>{const y=c0+q*sh;let was=-1,x0=0;const cut=(v,x)=>{if(v===was)return;if(was>=0){g.fillStyle=SC[was];g.fillRect(x0,y,x-x0+(u<1?0:.3),sh-2);if(x-x0>14){let i=Math.max(1,Math.min(R,Math.round(s0+x/u)));const lo=Math.max(1,Math.ceil(s0+x0/u));while(i>lo&&row[i]!==was)i--;const n=Math.max(lasts(TF[q],i,was).n,i-TF[q].s>lo?lasts(TF[q],i-TF[q].s,was).n:0)+'';if(x-x0>g.measureText(n).width+4){g.fillStyle=was%2?'#fff':'#000';g.fillText(n,(x0+x)/2,y+sh/2-.5)}}}was=v;x0=x};
+    if(u<1)for(let x=0;x<=PW;x++){let v=-1;const a=Math.max(1,Math.floor(s0+x/u)+1),b=Math.min(R,Math.max(a,Math.floor(s0+(x+1)/u)));if(x<PW&&b>=a){const n=[0,0,0,0,0];for(let i=a;i<=b;i++)n[row[i]]++;const m=Math.max(...n);v=was>=0&&n[was]===m?was:n.indexOf(m)}cut(v,x)}
+    else{for(let i=Math.max(1,Math.floor(s0)+1);i<=R;i++)cut(row[i],X(i-1));cut(-1,X(R))}});g.restore();
+  /* 한 화면이 길어 5분이 1픽셀보다 좁으면, 1픽셀마다 그 안에서 더 오래 켜져 있던 쪽으로 칠한다. 같으면 앞의 색을 잇는다 */
+  if(u<1)M.forEach((mm,q)=>{const y=b0+q*(4*rh+gp);mm.forEach((row,e)=>{let was=-1,x0=0;for(let x=0;x<=PW;x++){let v=-1;if(x<PW){const a=Math.max(1,Math.floor(s0+x/u)+1),b=Math.min(R,Math.max(a,Math.floor(s0+(x+1)/u)));let n=0;for(let i=a;i<=b;i++)n+=row[i];v=b<a?-1:2*n===b-a+1&&was>=0?was:+(2*n>=b-a+1)}if(v!==was){if(was>=0){g.fillStyle=was?'#00b48c':'#e04560';g.fillRect(x0,y+e*rh,x-x0,rh-.7)}was=v;x0=x}}})});
+  else M.forEach((mm,q)=>{const y=b0+q*(4*rh+gp);mm.forEach((row,e)=>{let i=Math.max(1,Math.floor(s0)+1),s=i;for(;i<=R+1;i++)if(i>R||row[i]!==row[s]){g.fillStyle=row[s]?'#00b48c':'#e04560';g.fillRect(X(s-1),y+e*rh,X(i-1)-X(s-1)+.3,rh-.7);s=i}})});
+  g.restore();strip({g,PW,W,y:187,h:62,values:!window.Marks||Marks.on('p'),j0:B[0].j,x:j=>X(t.x[0]+j*t.s-P),u:bw,now:gapNow(t,at()),nowS:()=>signNow(t,at())},t,last.j,gapNow(t,R),()=>signNow(t,R));g.textAlign='left';SB.forEach((a,q)=>{g.fillStyle='#ddd';g.fillText(N[a],PW+5,c0+q*sh+sh/2-1);g.textAlign='right';g.fillStyle='#fff';g.fillText(lasts(TF[a],at(),SH[q][at()]).n,W-4,c0+q*sh+sh/2-1);g.textAlign='left'});legend(g,W,c0+11*sh+4);
+  N.forEach((n,q)=>{g.fillStyle='#ddd';g.fillText(n,PW+7,b0+q*(4*rh+gp)+2*rh)});
+  g.textAlign='left';let lx=8,lab=[[N[SP[sp][2]]+'봉으로 '+SP[sp][0],'#bbb'],...EN.map((q,r)=>['EMA'+q,EC[r]]),...on100()?[[name100(B.at(-1).e1,a,z),C100]]:[]];if(lab.reduce((p,[s])=>p+g.measureText(s).width+10,0)>W-4)lab=lab.map(([s,c])=>[s.replace('EMA',''),c]);lab.forEach(([s,c])=>{g.fillStyle=c;g.fillText(s,lx,9);lx+=g.measureText(s).width+10});
+  const tag=(y,s)=>{g.fillStyle='#1c1c1f';g.fillRect(PW,y-10,AX,20);g.strokeStyle='#d8d8d8';g.strokeRect(PW+.5,y-9.5,AX-1,19);g.fillStyle='#fff';g.textAlign='right';g.fillText(s,W-4,y)};
+  const i=at(),yy=Math.max(y0,Math.min(y1,Y(px(i))));g.setLineDash([3,3]);g.strokeStyle='#d8d8d8';g.beginPath();g.moveTo(0,yy);g.lineTo(PW,yy);g.stroke();g.setLineDash([]);tag(yy,f1(px(i)));
+  if(cur!=null){g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(X(cur)-u/2,y0);g.lineTo(X(cur)-u/2,b0+11*(4*rh+gp));g.stroke()}
+  G={u,s0,PW};
+}
+function info(){
+  if(one>=0)return info1();
+  const i=at(),w=i===L&&live()?{...when(i),t:hm(Date.now())}:when(i),d=i>288?(px(i)/px(i-288)-1)*100:null;$('tm').textContent=`${w.d} (${w.w}) ${w.t}`;$('px').textContent=f1(px(i));$('px').className=d==null||d>=0?'u':'d';
+  let up=0,ch=[];const rows=TF.map((t,a)=>{const b=partial(t,i),pv=tailOf(t,b.open?b.j-1:b.j,b.open?{o:t.o[b.j-1],h:t.h[b.j-1],l:t.l[b.j-1],c:t.c[b.j-1]}:b),nw=b.open?tailOf(t,b.j,b):'';return`<tr><td>${N[a]}${EN.map((q,e)=>{const g=M[a][e][i],f=i>1&&M[a][e][i-1]!==g,r=run(t,e,i);up+=g;if(f)ch.push([a,`${N[a]} EMA${q} ${g?'▲':'▼'} (앞 ${g?'▼':'▲'}${run(t,e,i-1)}봉)`]);return`<td class="${g?'u':'d'}${f?' n':''}">${g?'▲':'▼'}${r}`}).join('')}<td>${nw?nw+' 진행':pv||'<small>-</small>'}</tr>`}).join('');
+  $('cnt').textContent=`▲ ${up} · ▼ ${44-up}`;$('h').textContent=`${w.t}의 EMA`;
+  const big=ch.filter(c=>c[0]>=3).concat(ch.filter(c=>c[0]<3));$('chg').textContent=ch.length?'방금 바뀐 것: '+big.slice(0,6).map(c=>c[1]).join(', ')+(ch.length>6?` 외 ${ch.length-6}개`:''):'이 5분에는 바뀐 칸이 없어요.';
+  $('sh').hidden=false;$('sh').innerHTML='<span class="g3">'+SB.map((a,q)=>{const v=SH[q][i],z=lasts(TF[a],i,v);return`<span>${N[a]}</span><b>${sq(v)}${SN[v]}</b><span>${z.n}봉째 · ${span(z.m)}</span>`}).join('')+'</span><small>띠 안과 오른쪽 숫자는 그 상태가 이어진 봉 수예요. '+NOTE+'</small>';
+  $('tb').innerHTML=`<table><tr><th>봉${EN.map((q,r)=>`<th style="color:${EC[r]}">EMA${q}`).join('')}<th>꼬리</tr>${rows}</table>`;
+}
+const hm=x=>{const d=new Date(x+32400000),p=q=>String(q).padStart(2,'0');return p(d.getUTCHours())+':'+p(d.getUTCMinutes())};
+const render=()=>{if(!ready)return;document.querySelectorAll('#ln button').forEach((b,i)=>b.setAttribute('aria-pressed',i===arw));document.querySelectorAll('#sp button').forEach((b,i)=>b.setAttribute('aria-pressed',i===(one>=0?sp1:sp)));draw();info()};
+const clampR=r=>Math.max(Math.min(lo(),L),Math.min(L,Math.round(r)));
+function move(n){if(one>=0)return move1(n);if(cur!=null){cur=Math.max(1,Math.min(L,cur+n));if(cur>R)R=clampR(cur);if(cur<=R-lo())R=clampR(cur+lo()-1)}else R=clampR(R+n);render()}
+const stop=()=>{clearInterval(timer);timer=null;$('pl').textContent='재생'};
+$('pl').onclick=()=>{if(!ready)return;if(timer){stop();return}if(one>=0)return play1();if(cur!=null){R=clampR(cur);cur=null}else if(R>=L)R=clampR(L-Math.min(288,L-lo()));$('pl').textContent='멈춤';render();timer=setInterval(()=>{if(R>=L){stop();return}R++;render()},220)};
+document.querySelector('footer').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.m;if(!m||!ready)return;stop();if(m==='now'){R=L;cur=rx=cx=null;render()}else move(+m)});
+$('sp').addEventListener('click',e=>{const i=e.target.closest('button')?.dataset.i;if(i==null)return;if(one>=0){sp1=+i;if(cx!=null&&edge()-idx(cx)>=wide())rx=cx+Math.floor(wide()/2)*TF[one].s;render();return}sp=+i;R=clampR(R);if(cur!=null&&cur<=R-lo())R=clampR(cur+lo()/2);render()});
+{const c=$('cv');let sx=null,r0=0,mv=0;c.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;stop();sx=e.clientX;r0=one>=0?edge():R;mv=0;try{c.setPointerCapture(e.pointerId)}catch(x){}});
+c.addEventListener('pointermove',e=>{if(sx==null||!e.isPrimary||!G)return;const d=e.clientX-sx;mv=Math.max(mv,Math.abs(d));if(mv>6){if(one>=0)setEdge(r0-d/G.u);else R=clampR(r0-d/G.u);render()}});
+c.addEventListener('pointerup',e=>{if(sx==null||!G)return;sx=null;if(mv<=6){const x=e.clientX-c.getBoundingClientRect().left;if(one>=0){pick1(x);return}const i=Math.max(1,Math.min(R,Math.ceil(G.s0+x/G.u)));cur=x>G.PW||(cur!=null&&Math.abs(cur-i)*G.u<5)?null:i;render()}});c.addEventListener('pointercancel',()=>sx=null)}
+$('ln').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;arw=+b.dataset.l;try{localStorage.setItem('flow.line',arw)}catch(x){}render()});
+{const o=new ResizeObserver(draw);o.observe($('cv'));o.observe($('cv').parentNode)}
+
+/* ---- 봉 하나만 보기: 고른 봉의 캔들과 EMA 네 줄만, 봉이 클수록 더 긴 기간을 한 화면에 ----
+   one = 고른 봉(-1이면 모두). rx = 화면 맨 오른쪽 봉, cx = 짚은 봉. 둘 다 봉이 열린 때(5분 단위 절대값)라 다시 받아도 그대로다. rx가 null이면 맨 끝을 따라간다 */
+const D1=288,ONE=[[['3시간',36],['6시간',72],['12시간',144],['1일',288]],[['6시간',36],['12시간',72],['1일',144],['2일',288]],[['12시간',48],['1일',96],['2일',192],['3일',288]],[['1일',48],['2일',96],['4일',192],['7일',336]],[['2일',48],['3일',72],['7일',168],['14일',336]],[['4일',48],['7일',84],['14일',168],['30일',360]],[['7일',42],['14일',84],['30일',180],['60일',360]],[['10일',40],['14일',56],['30일',120],['90일',360]],[['14일',42],['30일',90],['60일',180],['120일',360]],[['21일',42],['30일',60],['90일',180],['180일',360]],[['45일',45],['3달',91],['6달',182],['1년',365]]];
+const WARM=200;                                   // EMA50이 자리 잡기 전의 앞쪽 봉은 보여 주지 않는다
+let one=-1,sp1=2,rx=null,cx=null;
+const wide=()=>ONE[one][sp1][1],idx=x=>(x-TF[one].x0)/TF[one].s,end1=()=>TF[one].x.length-1,least=()=>Math.min(end1(),WARM+wide()-1);
+const edge=()=>rx==null?end1():Math.max(least(),Math.min(end1(),Math.round(idx(rx)))),spot=()=>cx==null?edge():Math.max(0,Math.min(end1(),Math.round(idx(cx))));
+const setEdge=j=>{j=Math.max(least(),Math.min(end1(),Math.round(j)));rx=j===end1()?null:TF[one].x[j]};
+const kst=x=>new Date(x*300000+32400000);
+function bars(){$('sp').innerHTML=(one<0?SP:ONE[one]).map((s,i)=>`<button data-i="${i}">${s[0]}</button>`).join('');
+  document.querySelectorAll('#tf button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===one));
+  $('nu').textContent=one<0?'5분에':'봉에서';document.querySelectorAll('footer [data-m]').forEach(b=>{const m=+b.dataset.m;if(m)b.textContent=(m>0?'+':'−')+(one<0?Math.abs(m)*5+'분':Math.abs(m)+'봉')})}
+function choose(a){                               // 보던 때를 그대로 들고 옮긴다
+  stop();if(a===one)return;if(!ready){one=a;bars();return}
+  const far=one<0?(R>=L?null:P+R):(rx==null?null:TF[one].x[edge()]+TF[one].s),now=one<0?(cur==null?null:P+cur):(cx==null?null:TF[one].x[spot()]+TF[one].s);one=a;
+  if(a<0){R=far==null?L:clampR(far-P);cur=now==null||now-P<1?null:Math.min(L,now-P);if(cur!=null&&(cur>R||cur<=R-lo()))R=clampR(cur+lo()/2)}
+  else{const t=TF[a],of=T=>Math.floor((T-1-t.x0)/t.s);rx=null;cx=null;if(far!=null)setEdge(of(far));if(now!=null){const j=Math.max(WARM,Math.min(end1(),of(now)));cx=t.x[j];if(j>edge()||j<=edge()-wide())setEdge(j+wide()/2)}}
+  bars();render();$('cv').parentNode.scrollTo(0,0)}
+function move1(n){if(cx!=null){const j=Math.max(Math.min(WARM,end1()),Math.min(end1(),spot()+n));cx=TF[one].x[j];if(j>edge())setEdge(j);else if(j<=edge()-wide())setEdge(j+wide()-1)}else setEdge(edge()+n);render()}
+function play1(){if(cx!=null){setEdge(spot());cx=null}else if(rx==null)setEdge(end1()-Math.floor(wide()/2));$('pl').textContent='멈춤';render();timer=setInterval(()=>{if(rx==null){stop();return}setEdge(edge()+1);render()},220)}
+function pick1(x){const j=Math.max(0,Math.min(edge(),Math.floor(G.s0+x/G.u)));cx=x>G.PW||(cx!=null&&Math.abs(spot()-j)*G.u<5)?null:TF[one].x[j];render()}
+/* 시간 눈금: 글자가 겹치지 않는 가장 촘촘한 간격. 한국 시각 기준 */
+function ticks(x0,x1,room){const o=[],p=v=>String(v).padStart(2,'0');for(const q of[12,24,48,72,144,D1,2*D1,5*D1,10*D1])if((x1-x0)/q<=room){for(let x=Math.ceil((x0+108)/q)*q-108;x<=x1;x+=q){const d=kst(x),md=`${d.getUTCMonth()+1}/${d.getUTCDate()}`;o.push([x,q<D1&&d.getUTCHours()*60+d.getUTCMinutes()?`${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`:md])}return o}
+  const a=kst(x0),n=(x1-x0)/(30*D1)<=room?1:3;for(let y=a.getUTCFullYear(),m=0;;m+=n){const T=Date.UTC(y,m,1)/300000-108,d=kst(T);if(T>x1)return o;if(T>=x0)o.push([T,d.getUTCMonth()?d.getUTCMonth()+1+'월':d.getUTCFullYear()+'년'])}}
+/* 봉 하나의 선 모양: 그 봉의 종가까지 넣은 EMA로 본다. 기준은 모두 보기의 띠와 같다 */
+function form(t,j){const c=t.c[j],[a,b,d,f]=t.E.map(e=>e[j]);return a>b&&b>d&&c>d?(d>f?0:1):a<b&&b<d&&c<d?(d<f?4:3):2}
+const since=(t,j,v=form(t,j))=>{let n=1;while(j-n>=0&&form(t,j-n)===v)n++;return n};
+/* 모두 보기에서 시각 i의 상태 v가 이어진 봉 수 n과 5분 수 m. 지금 봉 하나에, 바로 앞에서 닫힌 같은 상태 봉들을 더한다 */
+const lasts=(t,i,v)=>{const j=bar(t,i),n=since(t,j,v);return{n,m:P+i-t.x[j-n+1]}};
+const span=m=>{const h=m/12;return'약 '+(h<1?m*5+'분':h<48?Math.round(h)+'시간':Math.round(h/24)+'일')},sq=v=>`<i class="sq" style="background:${SC[v]}"></i>`;
+/* 계산 표시(marks.js). 되감아 볼 때는 그때까지의 봉만 쓴다 */
+let mk9=null;function marksOf(t,r){const k=[t.s,r,t.x[0],t.c[r]].join();if(mk9?.k!==k){const q=a=>a.slice(0,r+1);mk9={k,v:window.Marks.calc({t:q(t.x),o:q(t.o),h:q(t.h),l:q(t.l),c:q(t.c),E:t.E.map(q)},{year:365})}}return mk9.v}
+function draw1(){
+  const cv=$('cv'),W=cv.clientWidth,H=Math.max(412,Math.min(702,cv.parentNode.clientHeight));if(!W)return;cv.style.height=H+'px';const dp=Math.min(devicePixelRatio||1,3);cv.width=W*dp;cv.height=H*dp;const g=cv.getContext('2d');g.scale(dp,dp);g.fillStyle='#000';g.fillRect(0,0,W,H);const FT='12px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';g.font=FT;g.textBaseline='middle';
+  const t=TF[one],AX=58,PW=W-AX,WN=wide(),u=PW/WN,r=edge(),s0=r+1-WN,j0=Math.max(0,s0),X=j=>(j-s0)*u,mid=j=>X(j)+u/2,rh=21,b0=H-4*rh-22,c0=b0-rh-3,y0=20,y1=c0-28-82,w=Math.max(1,u*.74),th=arw?t.c:t.h,tl=arw?t.c:t.l;
+  let hi=-1/0,lw=1/0,jh=j0,jl=j0;for(let j=j0;j<=r;j++){if(th[j]>hi)hi=th[jh=j];if(tl[j]<lw)lw=tl[jl=j]}
+  let a=lw,z=hi;for(const e of t.E)for(let j=j0;j<=r;j++){a=Math.min(a,e[j]);z=Math.max(z,e[j])}if(on100())for(let j=j0;j<=r;j++){a=Math.min(a,t.X[j]);z=Math.max(z,t.X[j])}const d=hi-lw;a=Math.max(a,lw-d*.3);z=Math.min(z,hi+d*.3);const m=(z-a)*.05||1;a-=m;z+=m;const Y=q=>y1-(q-a)/(z-a)*(y1-y0);
+  const i=spot(),yy=Math.max(y0,Math.min(y1,Y(t.c[i]))),K9=window.Marks,M=K9&&marksOf(t,r),mo=M&&{g,j0,r,x:X,mid,Y,y0,y1,PW,W,unit:one===10?'일':'봉',f:f1,box:[],at:yy};if(M)mo.tags=K9.tags(mo,M);
+  g.fillStyle='#8a8a90';g.textAlign='right';for(let q=0;q<5;q++){const v=a+(z-a)*(q+.5)/5,y=Y(v);if(![yy,...(mo?.tags||[]).map(t=>t.at)].some(t=>Math.abs(t-y)<17))g.fillText(f1(v),W-4,y)}if(M)K9.gutter(mo);
+  g.textAlign='center';const xs=t.x0+s0*t.s;for(const[x,s]of ticks(xs,xs+WN*t.s,PW/46)){const q=(x-xs)/t.s*u;g.fillStyle='#1c1c20';g.fillRect(q,y0,1,H-22-y0);if(q>18&&q<PW-16){g.fillStyle='#8a8a90';g.fillText(s,q,c0-13)}}
+  g.save();g.beginPath();g.rect(0,0,PW,H);g.clip();
+  if(M)K9.back(mo,M);
+  if(!arw)for(let j=j0;j<=r;j++){const x=mid(j),o=t.o[j],c=t.c[j],q=Y(Math.max(o,c));g.fillStyle=c>=o?UP:DN;g.fillRect(x-.5,Y(t.h[j]),1,Math.max(1,Y(t.l[j])-Y(t.h[j])));g.fillRect(x-w/2,q,w,Math.max(1,Y(Math.min(o,c))-q))}
+  g.save();g.beginPath();g.rect(0,y0,PW,y1-y0+4);g.clip();g.lineJoin='round';g.lineWidth=arw?1.2:1.8;if(on100()){g.strokeStyle=C100;g.beginPath();for(let j=j0;j<=r;j++)g.lineTo(mid(j),Y(t.X[j]));g.stroke()}g.restore();
+  g.lineJoin='round';g.lineWidth=arw?1.2:1.8;for(const e of[3,2,1,0]){g.strokeStyle=EC[e];g.beginPath();for(let j=j0;j<=r;j++)j>j0?g.lineTo(mid(j),Y(t.E[e][j])):g.moveTo(mid(j),Y(t.E[e][j]));g.stroke()}
+  if(arw){const p=[];for(let j=j0;j<=r;j++)p.push([mid(j),Y(t.c[j])]);arrows(g,p,u)}
+  if(M){if(K9.on('e')){K9.ends({g,Y,h:th,l:tl,j0,r,mid,PW,y0,y1,f:f1,box:mo.box});mo.ends=[jh,jl]}K9.front(mo,M)}else{g.strokeStyle=g.fillStyle='#fff';g.lineWidth=1;for(const[j,v]of[[jh,hi],[jl,lw]]){const x=mid(j),k=x<PW/2?1:-1;g.beginPath();g.moveTo(x,Y(v));g.lineTo(x+k*18,Y(v));g.stroke();g.textAlign=k>0?'left':'right';g.fillText(f1(v),x+k*21,Y(v))}}
+  /* 띠: 이어진 구간마다 한 칸, 넓으면 몇 봉째인지 적는다 */
+  g.textAlign='center';g.font='600 '+FT;for(let j=j0,s=j0;j<=r;j++)if(j===r||form(t,j)!==form(t,j+1)){const v=form(t,j),p=X(s),q=X(j+1)-p,n=since(t,j)+'';g.fillStyle=SC[v];g.fillRect(p,c0,q-(q>3?.6:0),rh);if(q>g.measureText(n).width+5){g.fillStyle=v%2?'#fff':'#000';g.fillText(n,p+q/2,c0+rh/2+.5)}s=j+1}
+  t.R.forEach((R,e)=>{const y=b0+e*rh;for(let j=j0,s=j0;j<=r;j++)if(j===r||R[j]>0!==R[j+1]>0){const p=X(s),q=X(j+1)-p,n=Math.abs(R[j])+'';g.fillStyle=R[j]>0?'#00b48c':'#e04560';g.fillRect(p,y,q-(q>3?.6:0),rh-2);if(q>g.measureText(n).width+5){g.fillStyle='#000';g.fillText(n,p+q/2,y+rh/2-.5)}s=j+1}});g.font=FT;
+  g.restore();strip({g,PW,W,y:y1+4,h:62,values:!window.Marks||Marks.on('p'),j0,x:X,u,now:t.g[spot()],nowS:()=>signOf(t,spot())},t,r,t.g[r],()=>signOf(t,r));g.textAlign='left';EN.forEach((n,e)=>{g.fillStyle=EC[e];g.fillText('EMA'+n,PW+6,b0+e*rh+rh/2-1)});g.fillStyle='#ddd';g.fillText('상태',PW+6,c0+rh/2);legend(g,W,H-15);
+  {const s=`${N[one]}${one===10?'':'봉'}으로 ${ONE[one][sp1][0]}`;g.fillStyle='#bbb';g.fillText(s,8,9);if(on100()){g.fillStyle=C100;g.fillText(name100(t.X[r],a,z),18+g.measureText(s).width,9)}}
+  g.lineWidth=1;g.setLineDash([3,3]);g.strokeStyle='#d8d8d8';g.beginPath();g.moveTo(0,yy);g.lineTo(PW,yy);g.stroke();g.setLineDash([]);g.fillStyle='#1c1c1f';g.fillRect(PW,yy-10,AX,20);g.strokeRect(PW+.5,yy-9.5,AX-1,19);g.fillStyle='#fff';g.textAlign='right';g.fillText(f1(t.c[i]),W-4,yy);
+  if(cx!=null&&i>=s0&&i<=r){g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(mid(i),y0);g.lineTo(mid(i),H-22);g.stroke()}
+  G={u,s0,PW};
+}
+function info1(){
+  const t=TF[one],j=spot(),x=t.x[j],d=kst(x),p=v=>String(v).padStart(2,'0'),nm=N[one]+(one===10?'':'봉'),open=(x+t.s)*300000>Date.now(),yr=d.getUTCFullYear(),ch=[];
+  $('tm').textContent=`${yr===kst(Date.now()/300000).getUTCFullYear()?'':yr+'년 '}${d.getUTCMonth()+1}/${d.getUTCDate()} (${day[d.getUTCDay()]}) ${p(d.getUTCHours())}:${p(d.getUTCMinutes())} ${nm}`;
+  $('px').textContent=f1(t.c[j]);$('px').className=t.c[j]>=t.o[j]?'u':'d';let up=0;
+  let rows=EN.map((q,e)=>{const v=t.R[e][j],g=v>0,f=j>0&&t.R[e][j-1]>0!==g,k=(t.c[j]/t.E[e][j]-1)*100;up+=g;if(f)ch.push(`EMA${q} ${g?'▲':'▼'} (앞 ${g?'▼':'▲'}${Math.abs(t.R[e][j-1])}봉)`);return`<tr><td style="color:${EC[e]}">EMA${q}<td class="${g?'u':'d'}${f?' n':''}">${g?'▲':'▼'}${Math.abs(v)}<td>${f1(t.E[e][j])}<td>${k<0?'−':'+'}${Math.abs(k).toFixed(2)}%</tr>`}).join('');
+  $('cnt').textContent=`▲ ${up} · ▼ ${4-up}`;$('h').textContent=`이 ${nm}의 EMA`;
+  $('chg').textContent=(ch.length?'이 봉에서 바뀐 것: '+ch.join(', '):'이 봉에서는 바뀐 칸이 없어요.')+(open?' 아직 안 닫힌 봉이라 바뀔 수 있어요.':'');
+  {const v=form(t,j),n=since(t,j),k=j-n;$('sh').hidden=false;$('sh').innerHTML=`상태: <b>${sq(v)}${SN[v]}</b> ${n}봉째 · ${span(Math.min(x+t.s,Math.ceil(Date.now()/300000))-t.x[j-n+1])}${k>=0?` (앞: ${sq(form(t,k))}${SN[form(t,k)]} ${since(t,k)}봉)`:''}<br><small>${NOTE}</small>`}
+  const x1=t.X[j],u1=t.c[j]>=x1,k1=(t.c[j]/x1-1)*100;let n1=0;while(j>=n1&&t.c[j-n1]>=t.X[j-n1]===u1)n1++;rows+=`<tr><td style="color:${C100}">EMA100<td class="${u1?'u':'d'}">${u1?'▲':'▼'}${n1}<td>${f1(x1)}<td>${k1<0?'−':'+'}${Math.abs(k1).toFixed(2)}%</tr>`;
+  if(window.Marks)$('sh').append(Marks.line(marksOf(t,edge()),one===10?'일':'봉'));
+  $('tb').innerHTML=`<table><tr><th>선<th>이어진 봉<th>EMA 가격<th>종가와 차이</tr>${rows}</table>`;
+}
+$('tf').innerHTML=[-1,0,1,2,3,4,5,6,7,8,9,10].map(a=>`<button data-a="${a}">${a<0?'모두':N[a]}</button>`).join('');$('tf').addEventListener('click',e=>{const b=e.target.closest('button');if(b){choose(+b.dataset.a);b.scrollIntoView({block:'nearest',inline:'center'})}});bars();
+
+/* ---- 받기와 이어 가기 ---- */
+let ws=null,beat=0,loading=false,due=false,when0=0;
+const say=t=>{$('st').hidden=!t;$('st').textContent=t||''},made=t=>$('made').textContent=t;
+async function load(S){
+  const n=[5400,0,2000,1000,2400,1000,1000,1000,1000,1000,1000],all=await Promise.all(SEC.map((s,a)=>n[a]?last(S,s,n[a]):null));
+  const follow=!ready||(R===L&&cur==null&&!timer),was=ready?[P+R,cur==null?null:P+cur]:null;setup(S,all);SY=S;ready=true;when0=Date.now();
+  if(follow)R=L;else{R=clampR(was[0]-P);cur=was[1]==null?null:Math.max(1,Math.min(L,was[1]-P))}
+  say(S===SPOT?'선물 시세에 연결되지 않아 현물 가격으로 보여 줘요. 연결되면 선물로 돌아가요.':'');render()}
+async function boot(){if(loading)return;loading=true;try{try{await load(FUT)}catch(e){await load(SPOT)}connect()}catch(e){say('시세를 받지 못했어요. 잠시 뒤 다시 받아 볼게요.');setTimeout(boot,8000)}loading=false}
+/* 끊긴 사이의 5분봉을 채운다. 너무 오래 끊겼으면 처음부터 다시 받는다 */
+async function fill(){const z=B5[B5.length-1][0],n=Math.floor(Date.now()/300000)-z+1;if(n>500)return boot();const a=await kl(SY,1,`startTime=${z*300000}&limit=${n+1}`);for(const k of a)if(!take(k))return boot()}
+function take(k){const f=R===L&&cur==null&&!timer,ok=feed(k);if(ok&&f)R=L;due=true;return ok}
+function connect(){if(ws){ws.onclose=ws.onmessage=ws.onerror=null;ws.close()}beat=Date.now();const w=ws=new WebSocket(SY.ws+'/stream?streams=btcusdt@kline_5m');
+  w.onmessage=e=>{const k=JSON.parse(e.data)?.data?.k;if(!k)return;beat=Date.now();made('실시간 '+SY.name);if(!take([Math.round(k.t/300000),+k.o,+k.h,+k.l,+k.c,+k.v]))fill().catch(()=>{})};w.onclose=()=>beat=0}
+setInterval(()=>{if(due&&!document.hidden){due=false;if(one>=0||R===L&&cur==null)render();else draw()}},1000);
+/* 실시간 연결이 조용하면 직접 받아 채우고 다시 연결한다 */
+setInterval(()=>{if(!ready||document.hidden||loading||Date.now()-beat<12000)return;made('다시 연결 중');fill().then(()=>made(hm(Date.now())+' '+SY.name)).catch(()=>{});connect()},6000);
+setInterval(async()=>{if(SY!==SPOT||document.hidden||loading)return;loading=true;try{await kl(FUT,1,'limit=1');await load(FUT);connect()}catch(e){}loading=false},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&Date.now()-beat>5000){fill().catch(()=>{});connect()}});
+boot();
+}
+</script></body></html>

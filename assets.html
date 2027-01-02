@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>지수·환율·ETF · 마켓엔진</title>
+<link rel="stylesheet" href="ui.css"><style>
+#seg{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px}#seg button{flex:none;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:var(--sub);font-size:15px;white-space:nowrap}#seg [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:650}
+#q{width:100%;margin-top:12px;padding:10px 14px;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px}#q::placeholder{color:var(--mut)}#q:focus{outline:2px solid var(--mut);outline-offset:-1px}
+section{margin-top:28px}#body .q{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}#body canvas{height:240px}section .q{margin-top:12px}
+</style></head><body>
+<script src="nav.js"></script>
+<main>
+<h1>지수·환율·ETF</h1><p class="mut" id="when" role="status">자료를 불러오는 중이에요.</p>
+<div id="seg" role="group" aria-label="묶음"></div><input id="q" type="search" placeholder="이름이나 코드 찾기" aria-label="이름이나 코드 찾기" autocomplete="off">
+<div id="key"></div><div id="body"></div>
+<div class="note"><p>카드 오른쪽 위는 5일선이 50일선의 위나 아래에서 벌어지는지 모이는지예요. 노란 글씨는 네 선이 좁게 모여 있을 때예요. 분홍 값은 꺾인 고점, 초록 값은 꺾인 저점이고, 누르면 벽과 받침까지 표시한 큰 차트가 열려요.</p>
+<p>하루에 몇 번만 새로 받는 값이라 지금 시세와 다를 수 있어요. 공부용 분석이고 투자 권유가 아니에요.</p></div>
+</main>
+<script src="finder.js"></script><script src="marks.js"></script><script src="line-gap.js?v=4"></script><script src="cards.js"></script>
+<script>{
+const $=i=>document.getElementById(i),{el,J,asset,redraw,watch}=Cards;$('key').append(Cards.key());watch($('body'));
+/* 칸 다섯. 앞의 넷에 없는 묶음은 모두 마지막 칸으로 간다 */
+const SEG=[['지수',g=>g==='지수'],['환율',g=>g==='환율'],['원자재',g=>['금속','에너지','농산물'].includes(g)],['섹터 ETF',(g,N)=>N.has(g)||g==='한국 섹터·테마'],['다른 ETF',()=>true]];
+let G=[],at=0;const code=r=>/^[A-Z]{2,5}$/.test(r.go||'')?r.go:/^\d{6}\.K/.test(r.go||'')?r.go.slice(0,6):'';
+function draw(){const v=$('q').value.trim(),w=v.toLowerCase(),F=w&&Finder.ready()?Finder.find(v):[],hit=new Set(F.map(x=>x.id)),L=w?G.map(([g,a,s])=>[g,a.filter(r=>(r.n+' '+code(r)+' '+g).toLowerCase().includes(w)||hit.has(r.go)),s]):G.filter(x=>x[2]===at);for(const[i,b]of[...$('seg').children].entries())b.setAttribute('aria-pressed',!w&&i===at);
+  const S=L.filter(x=>x[1].length).map(([g,a])=>{const s=el('section'),h=el('div','hd'),u=el('ul','q');h.append(el('h2','',g),el('b','',a.length));u.append(...a.map(r=>asset(r,code(r))));s.append(h,u);return s});const own=new Set(L.flatMap(x=>x[1].map(r=>r.go))),rest=F.filter(x=>!own.has(x.id));if(rest.length){const s=el('section'),h=el('div','hd'),u=el('ul');h.append(el('h2','','그 밖의 종목'),el('b','',rest.length.toLocaleString()));u.append(...rest.slice(0,Finder.MAX).map(x=>Finder.link(x)));s.append(h,u);const t=Finder.more(rest.length);if(t)s.append(el('p','mut',t));S.push(s)}
+  $('body').replaceChildren(...S.length?S:[el('p','mut',w&&!Finder.ready()?'종목 목록을 불러오는 중이에요.':'찾는 이름이 없어요.')]);redraw($('body'))}
+J('stock/board/assets.json').then(j=>{const N=new Set(j.groups.map(g=>g[0]).filter(g=>/ ETF$/.test(g)));G=j.groups.map(([g,a])=>[g,a,SEG.findIndex(s=>s[1](g,N))]);const d=G.flatMap(g=>g[1].map(r=>r.day)).sort().at(-1);
+  $('when').textContent=`${+d.slice(5,7)}/${+d.slice(8)}까지 받은 일봉 · ${G.reduce((n,g)=>n+g[1].length,0)}개`;$('seg').replaceChildren(...SEG.map(([n],i)=>{const b=el('button','',n);b.onclick=()=>{$('q').value='';at=i;history.replaceState(null,'','#'+encodeURIComponent(n));draw()};return b}));
+  let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}const s=SEG.findIndex(x=>x[0]===h),g=G.find(g=>g[1].some(r=>r.n===h)||g[0]===h);at=s>=0?s:g?g[2]:0;$('q').onfocus=()=>Finder.load().then(()=>{if($('q').value.trim())draw()},()=>{});$('q').oninput=()=>{draw();if(!Finder.ready())$('q').onfocus()};draw()}).catch(()=>{$('when').textContent='자료를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'});
+}</script></body></html>

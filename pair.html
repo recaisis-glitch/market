@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>비트코인·SOXL 같이 보기 · 마켓엔진</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--ink:#e9edf5;--mut:#95a1b7;--line:#212a3b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;word-break:keep-all;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#tfs{display:flex;max-width:1160px;margin:auto;padding:0 6px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+button{flex:auto;min-height:44px;padding:0 8px;font:inherit;font-size:15px;white-space:nowrap;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer}[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#two{display:grid;grid-template-columns:1fr 1fr;max-width:1400px;margin:auto}#two>div+div{border-left:1px solid var(--line)}iframe{border:0;display:block;width:100%;height:480px;background:var(--bg)}#two a{display:block;padding:10px 8px;color:#6ba5ff;font-size:14px;text-decoration:none}
+p{max-width:1160px;margin:auto;padding:10px 16px 20px;font-size:14px;color:var(--mut)}
+</style></head><body><script src="nav.js"></script><main>
+<div id="tfs" role="group" aria-label="봉 간격"></div>
+<div id="two"><div><iframe src="btc.html?pair" title="비트코인 차트"></iframe><a href="btc.html">비트코인만 크게 보기</a></div><div><iframe src="soxl.html?pair" title="SOXL 선물 차트"></iframe><a href="soxl.html">SOXL만 크게 보기</a></div></div>
+</main><p>한쪽 차트를 옆으로 밀면 다른 쪽도 같은 시각으로 움직여요. 모두 지금 모습을 계산한 것이고 투자 권유가 아니에요.</p>
+<script>{
+/* 두 차트는 stock/flow.html 을 ?pair 로 연 것이다. 봉을 고르거나 밀면 서로 알려 준다 */
+const TF=[['m1','1분'],['m5','5분'],['m15','15분'],['m30','30분'],['h1','1시간'],['h4','4시간'],['h12','12시간'],['d','일봉']],K='sfl.pair',F=[...document.querySelectorAll('iframe')],box=document.getElementById('tfs');
+let tf='h1',at=null;try{const v=JSON.parse(localStorage.getItem(K));if(TF.some(t=>t[0]===v))tf=v}catch{}
+const send=(f,m)=>f.contentWindow.postMessage(m,location.origin),mark=()=>{for(const b of box.children)b.setAttribute('aria-pressed',b.dataset.k===tf)};
+for(const[k,n]of TF){const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>{tf=k;at=null;try{localStorage.setItem(K,JSON.stringify(k))}catch{}mark();for(const f of F)send(f,{tf,at})};box.append(b)}mark();
+addEventListener('message',e=>{const i=F.findIndex(f=>f.contentWindow===e.source);if(i<0||e.origin!==location.origin)return;const d=e.data;if(d.h)F[i].style.height=Math.ceil(d.h)+'px';else if(d.ready)send(F[i],{tf,at});else if('at'in d){at=d.at;send(F[1-i],{tf,at})}});
+}</script></body></html>

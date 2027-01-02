@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>응축 종목 · 마켓엔진</title>
+<link rel="stylesheet" href="ui.css"><style>
+main{max-width:820px}h2{margin:32px 0 4px}
+#mk{display:flex;margin:14px 0 0;border-bottom:1px solid var(--line)}#mk button{flex:auto;padding:0 2px;white-space:nowrap;color:var(--mut);border-bottom:3px solid transparent}#mk [aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+ul{list-style:none;margin:8px 0 0;padding:0}li>button{display:grid;width:100%;text-align:left;grid-template-columns:1fr auto;gap:0 14px;padding:10px 0;border-top:1px solid var(--line)}
+li b{font-size:16px}li b small{font-weight:400;font-size:13px;color:var(--mut);margin-left:6px}li i{font-style:normal;text-align:right;font-weight:650;white-space:nowrap}li span{font-size:14px;color:var(--mut)}li span+span{text-align:right;white-space:nowrap}
+.box{padding:0 0 14px}.box .mkl{padding:2px 0}.box canvas{display:block;width:100%;height:330px}.box .key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px}.box a{display:inline-block;padding:10px 0 0;font-size:15px;font-weight:600}
+li>button .pos{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:0 4px;text-align:left}.pos span,.pos span+span{font-size:13px;text-align:left}.pos .L{color:var(--up)}.pos .S{color:var(--dn)}#q{width:100%;margin:14px 0 0;padding:11px 14px;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px}#q::placeholder{color:var(--mut)}#q:focus{outline:2px solid var(--mut);outline-offset:-1px}#qr:empty{display:none}.more{width:100%;margin-top:8px;background:var(--soft);border-radius:12px;font-size:15px}
+.g>button{display:grid;grid-template-columns:1fr auto;gap:2px 14px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);align-items:center}.g b{font-size:16px}.g>button b::before{content:"▸";display:inline-block;width:1.1em;color:var(--mut)}.g>[aria-expanded=true] b::before{content:"▾"}.g i{font-style:normal;font-weight:650;white-space:nowrap}.g i small{font-weight:400;font-size:13px;color:var(--mut);margin-left:6px}.g u{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.g u::after{content:"";display:block;height:100%;width:var(--w);background:var(--up);border-radius:2px}.g ul{margin:0 0 10px;padding-left:14px}h3{font-size:16px;margin:16px 0 0}
+</style></head><body><script src="nav.js"></script><main>
+<h1>응축 종목</h1><p class="mut" id="when" role="status">목록을 불러오는 중이에요.</p>
+<div id="body" hidden>
+<div id="mk" role="group" aria-label="시장"><button data-m="us">미국</button><button data-m="kr">한국</button><button data-m="etf">ETF·섹터</button><button data-m="coin">코인</button><button data-m="world">지수·원자재</button></div>
+<input id="q" type="search" placeholder="종목 이름이나 코드 찾기" aria-label="종목 이름이나 코드 찾기" autocomplete="off"><ul id="qr"></ul>
+<div id="btc" hidden><h2>비트코인</h2><ul id="bt"></ul></div>
+<div id="secs" hidden><h2>섹터 자체</h2><p class="mut">미국은 섹터를 대표하는 ETF 값이에요. 한국은 그런 값이 없어서, 섹터 안에서 시가총액이 큰 종목들의 하루 등락을 똑같은 비중으로 평균 내 만들었어요. 누르면 선 간격 그림이 열려요.</p><h3>미국</h3><ul id="su"></ul><h3>한국</h3><ul id="sk"></ul><h2>ETF 묶음</h2><p class="mut">묶음을 누르면 안에 든 ETF가 모두 나와요. 오른쪽은 15일 이상 모인 ETF 수예요.</p><div id="eg"></div></div>
+<div id="wd" hidden><p class="mut" id="w15" style="margin-top:12px"></p><div id="wg"></div><p class="mut" id="wm" style="margin-top:12px"></p></div>
+<div id="brk"><h2>막 벗어난 종목</h2><p class="mut">모여 있다가 거래가 크게 붙으며 네 선을 벗어나 닫힌 종목이에요. 최근 5거래일이에요.</p><ul id="out"></ul></div>
+<div id="coins" hidden><h2 id="ch"></h2><ul id="c15"></ul><h2 id="bh"></h2><p class="mut">선이 모이기 시작한 지 15일이 안 된 코인이에요. 오래 모인 순서이고, 누르면 선 간격 그림이 열려요.</p><ul id="c1"></ul><div id="cl" style="margin-top:14px"></div><p class="mut" style="margin-top:12px">바이낸스 현물에서 테더로 거래되고 1년이 넘은 코인을 모두 봤어요. 달러·금 코인, 주식 토큰, 밈 코인은 뺐어요. 거래 적음은 평소 하루 거래가 200만 달러가 안 되는 코인이에요.</p></div>
+<div id="bysec"><h2 id="oh"></h2><p class="mut" id="fr"></p><p class="mut">섹터 안에서 모인 종목의 비율이 높은 순서예요. 섹터를 누르면 종목이 나오고, 종목을 누르면 선 간격 그림이 열려요.</p><div id="sg"></div><p class="mut" id="ex" style="margin-top:12px"></p></div>
+<h2 id="uh"></h2><p class="mut">네 선 아래로 닫혔다가 10거래일 안에 네 선 위로 다시 닫힌 종목이에요. 빨리 건너온 순서예요.</p><ul id="up"></ul><button id="more2" class="more" hidden></button>
+<h2 id="dh"></h2><p class="mut">거꾸로 네 선 위로 닫혔다가 10거래일 안에 네 선 아래로 닫힌 종목이에요. 최근 것부터예요.</p><ul id="dn"></ul><button id="more3" class="more" hidden></button>
+<p class="mut" style="margin-top:12px">두 목록 모두 선이 모여 있고 크게 벗어났던 것만 골랐어요. 다시 반대편으로 닫히면 빠져요. 위아래로 자주 바뀌는 모양이라 이어진다는 뜻은 아니에요.</p>
+</div>
+<div class="note"><p>일봉 이동평균선(EMA 5·10·20·50) 네 개가 그 종목의 지난 1년 가운데 좁은 쪽 3분의 1로 모이면 하루로 세요. 간격은 맨 위 선과 맨 아래 선의 차이를 종가로 나눈 값이에요. 움직임이 큰 종목은 간격이 커도 그 종목으로서는 모인 것일 수 있어요.</p>
+<p>그림 아래 칸의 부호 간격은 EMA 5·10·20의 평균이 EMA 50보다 얼마나 위(초록, +)나 아래(빨강, −)에 있는지예요. 모일수록 0으로 가까워져요. 아래에서 모임은 짧은 선들이 50선 아래에 있다가 올라오며 모인 것이고, 위에서 모임은 그 반대예요. 비트코인으로 세어 보니 이 부호로 앞으로 갈 쪽을 알 수는 없었어요.</p>
+<p>그림의 주황 선은 EMA 100이에요. 보기만 하는 선이라 모인 날, 네 선 간격, 부호 간격에는 안 들어가고, 화면 밖에 있으면 이름 옆에 화살표가 붙어요.</p>
+<p>그림의 노란 바탕은 모인 날이에요. <span id="mh"></span></p>
+<p>섹터는 마켓엔진에 있는 자료를 먼저 쓰고, 없으면 공개 종목 자료(FinanceDatabase)를 썼어요. 한국 종목은 모두 공개 자료예요. 시가총액이 작은 종목은 한국은 거래소 업종, 미국은 나스닥 분류를 따랐어요. 회사마다 생각하시는 섹터와 다를 수 있고, 못 찾은 종목은 미분류로 뒀어요.</p>
+<p>모였다는 것만으로는 위로 갈지 아래로 갈지 알 수 없어요. 주식에서 통하는지 확인된 방법이 아니고, 투자 권유가 아니에요.</p></div>
+</main><script src="finder.js"></script><script src="marks.js"></script><script src="line-gap.js?v=4"></script><script>{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},TOP=15;
+const kr=t=>/\.K[SQ]$/.test(t),code=t=>t.replace(/\.K[SQ]$/,'').replace('@',''),md=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`,sg=x=>(x<0?'−':'+')+Math.abs(x).toFixed(1)+'%';
+let J,K=null,Q=null,V=null,m='us',all=[0,0];
+const EC=[['5','#9aa8ee'],['10','#f3c64b'],['20','#e552b6'],['50','#8f6fd0']],C100='#ff7f2a',on100=()=>!window.Marks||Marks.on('h');      // EMA100 은 그리기만 한다. 간격과 모임에는 넣지 않는다
+function row(t,n,a,b,c,cls){const li=el('li'),k=el('button'),h=el('b','',n);if(n!==code(t)&&t[0]!=='#'&&t[0]!=='~')h.append(el('small','',code(t)));k.append(h,el('i',cls||'',a),el('span','',b),el('span','',c));k.setAttribute('aria-expanded',false);k.onclick=()=>open(li,k,t,n);li.append(k);return li}
+function open(li,k,t,n){const o=li.querySelector('.box');if(o){o.remove();k.setAttribute('aria-expanded',false);return}
+  const x=el('div','box'),p=el('p','mut','그림을 불러오는 중이에요.');x.append(p);li.append(x);k.setAttribute('aria-expanded',true);
+  fetch('stock/'+(t[0]==='#'?t.slice(1):t[0]==='@'?'coin/'+t.slice(1):t[0]==='~'?'world/'+t.slice(1):(far(t)?'wide/':'d/')+t)+'.json?'+(t[0]==='@'?K.at:t[0]==='~'?Q.at:far(t)?V.at:J.at)).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{
+    const key=el('div','key');for(const[a,c]of EC){const e=el('span','','EMA '+a);e.style.color=c;key.append(e)}
+    const cv=el('canvas'),x1=cv._x=el('span');x1.style.color=C100;if(on100())key.append(x1);const l=el('a','','종목 차트 열기 ›');cv.setAttribute('role','img');cv.setAttribute('aria-label',n+' 일봉과 선 간격');const own=t[0]==='~'&&Q.rows.find(r=>r[0]===t)?.[10];l.href=t==='@BTC'?'btc.html':'stockflow.html#'+encodeURIComponent(t[0]==='@'?'C:'+t.slice(1):own||t)+(t[0]==='@'||far(t)?'~old~d':'');const mf=el('div');cv._mf=mf;x.replaceChildren(key,cv,mf,...(t[0]==='#'?[]:[l]));paint(cv,j,kr(t),t[0]==='@'?365:252)}).catch(()=>{p.textContent='그림을 불러오지 못했어요.'})}
+function paint(cv,j,won,year){                                       // 위: 일봉과 네 선, 아래: 선 간격(%)
+  const[dt,g,u,l,b]=j.d,N=dt.length,s=j.s,T=[],O=[],H=[],L=[],C=[];let t=0,p=0;
+  for(let i=0;i<N;i++){t+=dt[i];const o=p+g[i],c=o+b[i];T.push(t);O.push(o/s);C.push(c/s);H.push((Math.max(o,c)+u[i])/s);L.push((Math.min(o,c)-l[i])/s);p=c}
+  const E=EC.map(([n])=>{const k=2/(+n+1);let e=C[0];return C.map(c=>e+=(c-e)*k)}),G=C.map((c,i)=>{const v=E.map(e=>e[i]);return(Math.max(...v)-Math.min(...v))/c*100}),F=C.map((c,i)=>((E[0][i]+E[1][i]+E[2][i])/3-E[3][i])/c*100);     // G 네 선의 간격, F 부호 간격(짧은 세 선의 평균이 50선 위면 +, 아래면 -)
+  let e1=C[0];const E1=C.map(c=>e1+=(c-e1)*2/101);
+  const M=window.Marks?.calc({t:T,o:O,h:H,l:L,c:C,E},{year,least:190}),tight=i=>M?M.T[i]:false;
+  const n=Math.min(90,N),a=N-n,W=cv.clientWidth,h1=210,h2=70,y2=238,R=C[N-1]<.01?64:Math.max(...H.slice(a))>=1e5?60:50,D=devicePixelRatio||1;cv.width=W*D;cv.height=330*D;const x=cv.getContext('2d');x.scale(D,D);x.font='12px -apple-system,"Noto Sans KR",sans-serif';x.textBaseline='middle';
+  let hi=Math.max(...H.slice(a),...E.flatMap(e=>e.slice(a))),lo=Math.min(...L.slice(a),...E.flatMap(e=>e.slice(a)));if(on100()){const d=(hi-lo)*.3,v=E1.slice(a),p=hi+d,q=lo-d;hi=Math.max(hi,Math.min(p,Math.max(...v)));lo=Math.min(lo,Math.max(q,Math.min(...v)))}const X=i=>(i-a+.5)*(W-R)/n,Y=v=>8+(hi-v)/(hi-lo||1)*(h1-16),ft=Math.max(0,...F.slice(a)),fb=Math.min(0,...F.slice(a)),al=ft-fb||1,vals=window.LineGap?.peaks&&(!M||Marks.on('p')),pd=al*(vals?.22:.05),f1=Math.max(ft&&ft+pd,al*.1),f0=Math.min(fb&&fb-pd,-al*.1),Z=v=>y2+(f1-v)/(f1-f0)*h2,bw=(W-R)/n;
+  const f=v=>won||v>=1000?Math.round(v).toLocaleString():v<1?v.toPrecision(3):v.toFixed(2),mut='#9aa7bd';
+  if(!M||!Marks.on('z')){x.fillStyle='#f3c64b2e';for(let i=a;i<N;i++)if(tight(i)){const p=Math.round(X(i)-bw/2);x.fillRect(p,y2,Math.round(X(i)+bw/2)-p,h2)}}
+  const mo={g:x,j0:a,r:N-1,x:i=>(i-a)*bw,mid:X,Y,y0:6,y1:h1-4,PW:W-R,W,unit:'일',f,box:[],at:Y(C[N-1])};if(M){mo.tags=Marks.tags(mo,M);Marks.back(mo,M)}
+  x.strokeStyle='#1e2635';x.fillStyle=mut;for(const v of[hi,(hi+lo)/2,lo]){x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-R,Y(v));x.stroke();if(![Y(C[N-1]),...(mo.tags||[]).map(t=>t.at)].some(t=>Math.abs(t-Y(v))<15))x.fillText(f(v),W-R+5,Y(v))}if(M){x.fillStyle='#fff';x.textAlign='right';x.fillText(f(C[N-1]),W-4,Y(C[N-1]));Marks.gutter(mo);x.textAlign='left'}
+  for(const v of[0,ft,fb])if(!v&&v===0||Math.abs(Z(v)-Z(0))>13)x.fillText(v?sg(v):'0%',W-R+5,Z(v));
+  for(let i=a;i<N;i++){x.fillStyle=x.strokeStyle=C[i]>=O[i]?'#4fa377':'#e14f5c';x.beginPath();x.moveTo(X(i),Y(H[i]));x.lineTo(X(i),Y(L[i]));x.stroke();const q=Y(Math.max(O[i],C[i]));x.fillRect(X(i)-bw*.35,q,bw*.7,Math.max(1,Y(Math.min(O[i],C[i]))-q))}
+  const line=(v,F,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();for(let i=a;i<N;i++)x[i>a?'lineTo':'moveTo'](X(i),F(v[i]));x.stroke();x.lineWidth=1};
+  if(on100()){x.save();x.beginPath();x.rect(0,0,W-R,h1);x.clip();line(E1,Y,C100,1.4);x.restore();cv._x.textContent='EMA 100'+(E1[N-1]>hi?'↑':E1[N-1]<lo?'↓':'')}E.forEach((e,i)=>line(e,Y,EC[i][1],1.4));if(M){if(Marks.on('e')){Marks.ends({g:x,Y,h:H,l:L,j0:a,r:N-1,mid:X,PW:W-R,y0:10,y1:h1-4,f,date:i=>{const d=new Date(T[i]*864e5);return`${d.getUTCMonth()+1}/${d.getUTCDate()}`},box:mo.box});let p=a,q=a;for(let i=a;i<N;i++){if(H[i]>H[p])p=i;if(L[i]<L[q])q=i}mo.ends=[p,q]}Marks.front(mo,M);cv._mf?.replaceChildren(Marks.line(M,'일'))}for(const[c,t,b]of[['#00d0a48c',y2,Z(0)-y2],['#ff4f6b8c',Z(0),y2+h2-Z(0)]]){x.save();x.beginPath();x.rect(0,t,W-R,b);x.clip();x.fillStyle=c;x.beginPath();x.moveTo(0,Z(0));x.lineTo(0,Z(F[a]));for(let i=a;i<N;i++)x.lineTo(X(i),Z(F[i]));x.lineTo(W-R,Z(F[N-1]));x.lineTo(W-R,Z(0));x.fill();x.restore()}
+  x.fillStyle='#c5cede';x.fillRect(0,Math.round(Z(0)),W-R,1);if(vals)LineGap.values({g:x,P:LineGap.peaks(F.slice(Math.max(0,a-60)),Math.min(a,60),al),x:i=>X(i+Math.max(0,a-60)),Y:Z,y0:y2,y1:y2+h2,PW:W-R});let px=2;for(const[t,c]of[[`부호 간격 ${sg(F[N-1])}`,F[N-1]<0?'#ff4f6b':'#00d0a4'],[`네 선 간격 ${G[N-1].toFixed(1)}%`,'#e8ecf4'],...M?[]:[['노란 칸은 모인 날',mut]]]){x.fillStyle=c;x.fillText(t,px,y2-10);px+=x.measureText(t).width+10}
+  for(const k of[.12,.5,.88]){const i=a+Math.floor(n*k),d=new Date(T[i]*864e5);x.textAlign='center';x.fillText(`${d.getUTCMonth()+1}/${d.getUTCDate()}`,X(i),y2+h2+12);x.textAlign='left'}
+}
+const far=t=>!!V&&V.ids.has(t);
+if(window.Marks)$('mh').textContent=Marks.HOW;
+const S=()=>J.sec,etfs=()=>S().ids??=new Set(S().etf.flatMap(g=>g[1])),isE=t=>!!S()&&etfs().has(t),mk=t=>isE(t)?'etf':kr(t)?'kr':'us',secOf=t=>!S()||isE(t)?'':S().names[S().of[t]]??'미분류',none=x=>[el('li','mut',x||'지금은 없어요.')];
+const from=t=>{const v=t[0]==='#'?S()?.sg?.[t.slice(11)]:t[0]==='@'?K?.sg?.[t.slice(1)]:t[0]==='~'?Q?.sg?.[t.slice(1)]:far(t)?V.sg?.[t]:J.sg?.[t];return v?v[1]:0},fw=r=>{const k=r[4]?from(r[0]):0;return k?` · ${k<0?'아래':'위'}에서 모임`:''};
+const rk=r=>r[3]>50?`1년 중 넓은 쪽 ${Math.max(1,101-r[3])}%`:`1년 중 좁은 쪽 ${r[3]}%`,byRank=(a,b)=>b[5]-a[5]||a[3]-b[3],stock=(r,n)=>row(r[0],n||r[1],r[4]?`${r[4]}일째`:'안 모임',`${rk(r)}${fw(r)}${r[5]&&r[4]?' · 값도 잠잠':''}${r[6]===1?' · 거래 적음':''}`,`간격 ${r[2].toFixed(1)}%`,r[4]>=J.min?'L':'');
+/* 접었다 펴는 묶음. 목록은 처음 펼 때 만든다 */
+function group(n,k,all,rows,bar){const g=el('div','g'),h=el('button'),i=el('i','',`${k}개`),key=m+n;i.append(el('small','',`${all}개 중 ${all?Math.round(k/all*100):0}%`));h.append(el('b','',n),i);if(bar){const u=el('u');u.style.setProperty('--w',all?k/all*100+'%':0);h.append(u)}
+  const set=v=>{h.setAttribute('aria-expanded',v);g.querySelector('ul')?.remove();if(v){const u=el('ul');u.append(...rows());g.append(u);shown.add(key)}else shown.delete(key)};h.onclick=()=>set(h.getAttribute('aria-expanded')!=='true');g.append(h);set(shown.has(key));return g}
+const shown=new Set;
+function draw(){
+  for(const b of document.querySelectorAll('#mk button')){b.setAttribute('aria-pressed',b.dataset.m===m);if(b.dataset.m==='etf')b.hidden=!S();if(b.dataset.m==='coin')b.hidden=!K;if(b.dataset.m==='world')b.hidden=!Q}
+  const C=m==='coin',W=m==='world',src=C?K:W?Q:J;
+  const E=m==='etf',full=C||W?src.rows:J.rows.filter(r=>mk(r[0])===m),less=W?[]:full.filter(r=>r[6]===1),few=new Set(less.map(r=>r[0])),mine=few.size?full.filter(r=>!few.has(r[0])):full,late=(a,b)=>a.d<b.d?1:a.d>b.d?-1:0,at=x=>(C||W||mk(x.t)===m)&&!few.has(x.t),set=k=>(src.set||[]).filter(x=>at(x)&&x.side===k),o=(src.out||[]).filter(at),up=set(1).sort((a,b)=>a.cross-b.cross||late(a,b)),dn=set(-1).sort((a,b)=>late(a,b)||a.cross-b.cross),on=mine.filter(r=>r[4]>=J.min).sort(byRank);
+  $('when').textContent=(C?`${md(K.day)} 오전 9시에 닫힌 일봉까지 · 코인 ${full.length}개`:W?`지수, 환율, 원자재 ${mine.length}개`:E?`미국 ${md(J.day.us)}, 한국 ${md(J.day.kr)} 종가까지 · ETF ${mine.length}개와 섹터`:`${m==='us'?'미국':'한국'} ${md(J.day[m])} 종가까지 · ${full.length.toLocaleString()}개`)+'를 쟀어요'+(V?.day[m]&&V.day[m]!==J.day[m]?` · 시가총액이 작은 종목은 ${md(V.day[m])}까지`:'');
+  const vr=x=>x.vr==null?'':`거래 평소의 ${x.vr}배`,sc=t=>!C&&!W&&secOf(t)&&` · ${secOf(t)}`;
+  const gone=x=>row(x.t,x.n,(x.side>0?'위로 ':'아래로 ')+sg(x.chg),`${md(x.d)} · ${x.days}일 모인 뒤${sc(x.t)}`,vr(x),x.side>0?'L':'S');$('out').replaceChildren(...o.length?o.map(gone):none(!C&&!W&&Math.min(...(E?[J.vol.us,J.vol.kr]:[J.vol[m]]))<.8&&'거래량 자료를 다 받지 못해 이번에는 못 골랐어요.'));
+  $('secs').hidden=!E;$('bysec').hidden=E||C||W;$('wd').hidden=!W;$('brk').hidden=W;$('coins').hidden=$('btc').hidden=!C;
+  const lesser=(n,f)=>{const a=less.filter(f).sort((a,b)=>b[4]-a[4]||a[3]-b[3]);return group(n,a.length,less.length,()=>[...(src.out||[]).filter(x=>few.has(x.t)).map(gone),...a.length?a.map(r=>stock(r)):none()],true)};
+  if(C){const coin=r=>stock(r),go=on.filter(r=>r[4]>=J.min),be=mine.filter(r=>r[4]>0&&r[4]<J.min).sort((a,b)=>b[4]-a[4]||a[3]-b[3]);$('bt').replaceChildren(coin(mine.find(r=>r[0]==='@BTC')));
+    $('ch').textContent=`${J.min}일 이상 모여 있는 코인 ${go.length}개`;$('c15').replaceChildren(...go.length?go.map(coin):none());$('bh').textContent=`모이기 시작한 코인 ${be.length}개`;$('c1').replaceChildren(...be.length?be.map(coin):none());$('cl').replaceChildren(...less.length?[lesser('거래 적은 코인',r=>r[4]>0)]:[])}
+  if(W){const f=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:v>=1000?0:v>=10?2:4}),day=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,last=mine.reduce((a,r)=>r[7]>a?r[7]:a,''),old=d=>Date.parse(last)-Date.parse(d)>4*864e5,g=mine.filter(r=>r[4]>=Q.min).sort(byRank);
+    const line=r=>{const l=stock(r),b=l.querySelector('button'),p=el('span','pos'),s=l.querySelector('span');l.querySelector('b').append(el('small','',f(r[8])));s.textContent=`${rk(r)}${fw(r)} · ${day(r[7])} 종가`;if(old(r[7])){s.append(' · ');s.append(el('b','S','옛값'))}
+      r[9].forEach((e,i)=>p.append(el('span',r[8]>=e?'L':'S',`${EC[i][0]}선 ${sg((r[8]/e-1)*100)}`)));b.append(p);return l};
+    $('w15').textContent=(g.length?`15일 이상 모여 있는 것: ${g.map(r=>r[1]).join(', ')}.`:'15일 이상 모여 있는 것은 지금 없어요.')+' 나라마다 장이 닫히는 때가 달라 날짜를 줄마다 적었어요. 5·10·20·50선 옆 숫자가 +면 종가가 그 선 위, −면 아래에 있어요.';
+    $('wg').replaceChildren(...Q.groups.flatMap(n=>{const a=mine.filter(r=>r[6]===n);if(!a.length)return[];const u=el('ul');u.append(...a.map(line));return[el('h2','',n),u]}));
+    $('wm').textContent='금속, 에너지, 농산물은 가장 가까운 달 선물을 이어 붙인 값이라 달이 바뀔 때 값이 튈 수 있어요. 우라늄은 관련 기업 ETF예요.'+((Q.swap||[]).some(n=>/ETF$/.test(n))?` ${Q.swap.filter(n=>/ETF$/.test(n)).join(', ')}는 원래 시세가 모자라 그 값을 따르는 상품으로 대신했어요.`:'')+((Q.swap||[]).includes('원/위안')?' 원/위안은 다른 두 환율로 계산했어요.':'')+' 환율과 원자재는 거래량을 잴 수 없어 막 벗어난 종목은 고르지 않았어요.'+(Q.miss.length?` 이번에 빠진 것: ${Q.miss.map(x=>`${x[0]}(${x[1]})`).join(', ')}.`:'')}
+  if(E){const R=new Map(J.rows.map(r=>[r[0],r])),cnt=(i,k)=>{const a=J.rows.filter(r=>mk(r[0])===k&&S().of[r[0]]===i);return`${a.length}개 중 ${a.filter(r=>r[4]>=J.min).length}개 모임`},line=(r,n,i,k)=>{const l=stock(r,n);l.querySelector('span').textContent=`${rk(r)}${fw(r)} · ${cnt(i,k)}`;return l},ord=(a,b)=>a[0][3]-b[0][3];
+    $('su').replaceChildren(...S().own.map((t,i)=>[R.get(t),i]).filter(x=>x[0]).sort(ord).map(([r,i])=>line(r,S().names[i],i,'us')));$('sk').replaceChildren(...S().kr.map(x=>[['#sector-kr-'+x[0],'',...x.slice(2)],x[0]]).sort(ord).map(([r,i])=>line(r,S().names[i],i,'kr')));
+    $('eg').replaceChildren(...S().etf.map(([n,l])=>{const a=l.map(t=>R.get(t)).filter(Boolean).sort((a,b)=>a[3]-b[3]);return group(n,a.filter(r=>r[4]>=J.min).length,a.length,()=>a.map(r=>stock(r)),true)}))}
+  else if(!C&&!W){$('oh').textContent=`${J.min}일 이상 모여 있는 종목 ${on.length}개`;const lo=on.filter(r=>from(r[0])<0).length,up=on.filter(r=>from(r[0])>0).length;$('fr').textContent=lo+up?`50선 아래에서 올라오며 모인 것 ${lo}개, 위에서 내려오며 모인 것 ${up}개예요. 어느 쪽에서 모였는지로 앞으로 갈 쪽을 알 수는 없어요.`:'';const G=new Map;for(const r of mine){const k=secOf(r[0])||'종목';if(!G.has(k))G.set(k,[]);G.get(k).push(r)}
+    const L=[...G].map(([n,a])=>[n,a.filter(r=>r[4]>=J.min).sort(byRank),a.length]).sort((a,b)=>(a[0]==='미분류')-(b[0]==='미분류')||b[1].length/b[2]-a[1].length/a[2]);$('sg').replaceChildren(...L.map(([n,a,k])=>group(n,a.length,k,()=>a.length?a.map(r=>stock(r)):none(),true)),...less.length?[lesser('거래 적은 종목',r=>r[4]>=J.min)]:[]);
+    const c=V?.cut?.[m],k=V?.skip?.[m];$('ex').textContent=c?`상장 종목 전체에서 골랐어요. 뺀 것: ${Object.entries({...c,...k}).filter(x=>x[1]).map(([a,b])=>`${a} ${b.toLocaleString()}개`).join(', ')}. ${m==='kr'?'우선주와 코넥스도 빠져 있어요. 거래 적은 종목은 하루 거래대금이 보통 5억 원이 안 되는 종목이에요.':'거래 적은 종목은 하루 거래대금이 보통 100만 달러가 안 되는 종목이에요.'}`:''}
+  const some=(id,btn,L,k,f)=>{$(id).replaceChildren(...L.length?(all[k]?L:L.slice(0,TOP)).map(f):none());$(btn).hidden=all[k]||L.length<=TOP;$(btn).textContent=`나머지 ${L.length-TOP}개 더 보기`};
+  const st=x=>row(x.t,x.n,`${x.cross}일 만에`,`${md(x.d)}${sc(x.t)}${x.turns>2?` · 20일에 ${x.turns}번 바뀜`:''}`,x.hold?`${x.hold}일째 버팀 · ${sg(x.since)}`:`지금은 선 사이 · ${sg(x.since)}`,x.side>0?'L':'S');
+  $('uh').textContent=`선 위 안착 ${up.length}개`;$('dh').textContent=`선 아래 안착 ${dn.length}개`;some('up','more2',up,0,st);some('dn','more3',dn,1,st);
+}
+/* 이름이나 코드로 찾기: 종목 차트와 같은 목록, 같은 순서(finder.js). 응축을 잰 것은 그림이 열리고, 안 잰 것(상장한 지 1년이 안 됐거나 선물만 있는 것)은 종목 차트로 간다 */
+const rowOf=x=>x.coin?K?.rows.find(r=>r[0]==='@'+x.code):Q?.rows.find(r=>r[0]===x.id||r[10]===x.id)||ids().get(x.id);let idm=null;const ids=()=>idm?.size===J.rows.length?idm:idm=new Map(J.rows.map(r=>[r[0],r]));
+const find=()=>{const q=$('q').value.trim(),put=a=>$('qr').replaceChildren(...a);if(!q||!J)return put([]);if(!Finder.ready()){put(none('종목 목록을 불러오는 중이에요.'));return Finder.load().then(find,()=>put(none('종목 목록을 불러오지 못했어요. 잠시 뒤 다시 찾아 주세요.')))}
+  const hit=Finder.find(q),more=Finder.more(hit.length);put([...hit.length?hit.slice(0,Finder.MAX).map(x=>{const r=rowOf(x);if(!r)return Finder.link(x,'응축은 안 잼');const l=r[0][0]==='~'?stock(r.slice(0,6)):stock(r);l.querySelector('span').append(' · '+Finder.where(x));return l}):none('찾는 종목이 목록에 없어요. 다른 이름이나 코드로 찾아보세요.'),...more?[el('li','mut',more)]:[]])};$('q').oninput=find;$('q').onfocus=()=>Finder.load().catch(()=>{});
+$('mk').onclick=e=>{const v=e.target.dataset.m;if(v){m=v;all=[0,0];draw()}};$('more2').onclick=()=>{all[0]=1;draw()};$('more3').onclick=()=>{all[1]=1;draw()};
+const load=u=>fetch(u+'?'+Math.floor(Date.now()/600000)).then(r=>r.ok?r.json():Promise.reject(r.status));
+/* 코인 자료는 따로 받는다. 없으면 코인 칸만 숨긴다. 주식 종목과 이름이 겹치지 않게 앞에 @ 를 붙인다 */
+const coin=load('stock/coin/index.json').then(k=>{for(const r of k.rows)r[0]='@'+r[0];for(const x of[...k.out,...k.set])x.t='@'+x.t;K=k}).catch(()=>{});
+/* 지수·환율·원자재도 따로 받는다. 이름표 앞에 ~ 를 붙인다 */
+const world=load('stock/world/index.json').then(k=>{for(const r of k.rows)r[0]='~'+r[0];for(const x of k.set)x.t='~'+x.t;Q=k}).catch(()=>{});
+/* 시가총액이 작은 나머지 주식. 없으면 큰 종목만 보인다. 늦으면 먼저 그리고 나중에 더한다 */
+const wide=load('stock/wide/index.json').catch(()=>null),join=w=>{w.ids=new Set(w.rows.map(r=>r[0]));const has=new Set(J.rows.map(r=>r[0])),ok=t=>!has.has(t);V=w;for(const r of w.rows)if(ok(r[0])){J.rows.push(r);if(S()&&r[7]!=null)S().of[r[0]]??=r[7]}
+  J.out=[...J.out,...w.out.filter(x=>ok(x.t))].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.vr-a.vr);J.set=[...J.set,...w.set.filter(x=>ok(x.t))]};
+load('stock/squeeze.json').then(async j=>{await Promise.all([coin,world]);J=j;const w=await Promise.race([wide,new Promise(r=>setTimeout(r,2500,0))]);if(w)join(w);$('body').hidden=false;draw();if(w===0){const x=await wide;if(x){join(x);draw();find()}}}).catch(()=>{$('when').textContent='아직 목록이 없어요. 다음 갱신 뒤에 다시 열어 주세요.'});
+}</script></body></html>
